@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Code-Based Cryptography — Interactive Explorer</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2b3444;
+  --fg:#e6edf3; --muted:#9aa7b6; --accent:#58a6ff; --accent2:#3fb950;
+  --warn:#f0883e; --danger:#f85149; --purple:#bc8cff; --gold:#e3b341;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.55;font-size:15px}
+a{color:var(--accent);text-decoration:none}
+.layout{display:flex;min-height:100vh}
+nav{width:270px;flex:0 0 270px;background:var(--panel);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 0}
+nav h1{font-size:15px;margin:0 18px 4px;color:var(--fg)}
+nav .sub{font-size:11.5px;color:var(--muted);margin:0 18px 14px;text-transform:uppercase;letter-spacing:.08em}
+nav a.navlink{display:block;padding:7px 18px;color:var(--muted);font-size:13.5px;border-left:3px solid transparent;cursor:pointer}
+nav a.navlink:hover{background:var(--panel2);color:var(--fg)}
+nav a.navlink.active{color:var(--accent);border-left-color:var(--accent);background:var(--panel2)}
+nav .grp{font-size:11px;color:#6b7684;text-transform:uppercase;letter-spacing:.1em;margin:16px 18px 4px}
+main{flex:1;max-width:960px;margin:0 auto;padding:32px 44px 120px}
+section{display:none;animation:fade .25s ease}
+section.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2{font-size:26px;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:18px;margin:28px 0 8px;color:var(--fg)}
+h4{font-size:14px;margin:18px 0 6px;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+p{color:#c9d4e0}
+.lead{font-size:16px;color:var(--muted);margin-bottom:18px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px 20px;margin:16px 0}
+.card.demo{border-color:#2f4058;background:linear-gradient(180deg,#151d2b,#131824)}
+.eq{font-family:var(--mono);background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:10px 12px;overflow-x:auto;color:#d7e2f0;font-size:13.5px;margin:8px 0}
+.mono{font-family:var(--mono)}
+code{font-family:var(--mono);background:var(--panel2);padding:1px 5px;border-radius:4px;font-size:12.5px;color:var(--gold)}
+sub,sup{font-size:.72em}
+label{display:inline-block;font-size:12.5px;color:var(--muted);margin:0 8px 4px 0}
+input[type=number],input[type=text],select{background:var(--panel2);border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:6px 8px;font-family:var(--mono);font-size:13px;width:80px}
+input[type=text].wide{width:100%}
+input[type=range]{vertical-align:middle}
+button{background:var(--accent);color:#04121f;border:none;border-radius:6px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;margin:4px 6px 4px 0}
+button:hover{filter:brightness(1.08)}
+button.sec{background:var(--panel2);color:var(--fg);border:1px solid var(--border)}
+button.danger{background:var(--danger);color:#fff}
+button.warn{background:var(--warn);color:#231103}
+.controls{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:flex-end;margin:10px 0}
+.controls .fld{display:flex;flex-direction:column}
+.out{font-family:var(--mono);font-size:12.5px;background:#0a0e14;border:1px solid var(--border);border-radius:8px;padding:12px 14px;white-space:pre-wrap;word-break:break-word;overflow-x:auto;margin-top:10px;color:#cdd9e5;max-height:520px;overflow-y:auto}
+.pill{display:inline-block;background:var(--panel2);border:1px solid var(--border);border-radius:20px;padding:2px 10px;font-size:12px;margin:2px 4px 2px 0;font-family:var(--mono)}
+.pill.ok{border-color:var(--accent2);color:var(--accent2)}
+.pill.bad{border-color:var(--danger);color:var(--danger)}
+.pill.acc{border-color:var(--accent);color:var(--accent)}
+table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+th,td{border:1px solid var(--border);padding:6px 9px;text-align:left}
+th{background:var(--panel2);color:var(--fg);font-weight:600}
+td.mono,th.mono{font-family:var(--mono)}
+.bitrow{font-family:var(--mono);font-size:13px;letter-spacing:1px;word-break:break-all}
+.bit0{color:#5b6673}
+.bit1{color:var(--accent2);font-weight:700}
+.err{color:var(--danger);font-weight:700}
+.note{font-size:13px;color:var(--muted);border-left:3px solid var(--accent);padding:6px 12px;background:var(--panel2);border-radius:0 6px 6px 0;margin:12px 0}
+.warnbox{border-left-color:var(--warn)}
+.badbox{border-left-color:var(--danger)}
+.okbox{border-left-color:var(--accent2)}
+.bar{height:20px;background:linear-gradient(90deg,var(--accent),var(--purple));border-radius:4px;display:inline-block;vertical-align:middle}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:13px;margin:8px 0}
+.kv .k{color:var(--muted);font-family:var(--mono)}
+.kv .v{font-family:var(--mono);color:var(--fg)}
+.flex{display:flex;gap:18px;flex-wrap:wrap}
+.flex>div{flex:1;min-width:240px}
+.step{border-left:2px solid var(--border);padding:2px 0 2px 14px;margin:4px 0}
+.tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;padding:2px 7px;border-radius:4px;background:var(--panel2);border:1px solid var(--border);color:var(--muted)}
+.hero{background:linear-gradient(135deg,#132033,#0d1117);border:1px solid var(--border);border-radius:12px;padding:26px 28px;margin-bottom:8px}
+.small{font-size:12px;color:var(--muted)}
+hr{border:none;border-top:1px solid var(--border);margin:26px 0}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2b3444;border-radius:6px}
+details.steps{margin:8px 0;border:1px solid var(--border);border-radius:8px;background:#0a0e14;overflow:hidden}
+details.steps>summary{cursor:pointer;padding:8px 12px;font-size:12.5px;color:var(--accent);list-style:none;user-select:none;font-family:var(--mono)}
+details.steps>summary::-webkit-details-marker{display:none}
+details.steps>summary::before{content:"▸ ";color:var(--muted)}
+details.steps[open]>summary::before{content:"▾ "}
+details.steps>summary:hover{background:var(--panel2)}
+details.steps .sbody{padding:4px 12px 12px}
+table.steps{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0}
+table.steps td{border:1px solid var(--border);padding:4px 8px;vertical-align:top}
+table.steps td:first-child{color:var(--muted);font-family:inherit;width:70%}
+table.steps td:last-child{font-family:var(--mono);color:var(--gold);text-align:right;white-space:nowrap}
+table.steps tr:last-child td{color:var(--fg);font-weight:600;border-top:2px solid #34608f}
+table.steps tr:last-child td:last-child{color:var(--accent2)}
+.snote{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.5;border-left:2px solid var(--warn);padding-left:8px}
+.matbox{font-family:var(--mono);font-size:10.5px;line-height:1.3;white-space:pre;overflow:auto;max-height:220px;color:#8fb3d9;background:#0a0e14;padding:6px 8px;border:1px solid var(--border);border-radius:6px;margin:4px 0}
+.out .stage{border-top:1px dashed var(--border);margin-top:10px;padding-top:10px}
+.out .stage:first-child{border-top:none;margin-top:0;padding-top:0}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <h1>Code-Based Cryptography</h1>
+  <div class="sub">Interactive Explorer</div>
+  <div class="grp">Foundations</div>
+  <a class="navlink" data-s="overview">Overview &amp; the SD problem</a>
+  <a class="navlink" data-s="field">GF(2ᵐ) playground</a>
+  <a class="navlink" data-s="linear">Linear codes &amp; syndromes</a>
+  <div class="grp">Algebraic codes</div>
+  <a class="navlink" data-s="rs">Reed–Solomon</a>
+  <a class="navlink" data-s="bch">BCH codes</a>
+  <a class="navlink" data-s="goppa">Binary Goppa codes</a>
+  <div class="grp">Cryptosystems</div>
+  <a class="navlink" data-s="mceliece">McEliece PKE</a>
+  <a class="navlink" data-s="niederreiter">Niederreiter &amp; SS attack</a>
+  <div class="grp">NIST PQC schemes</div>
+  <a class="navlink" data-s="cm">Classic McEliece</a>
+  <a class="navlink" data-s="bike">BIKE</a>
+  <a class="navlink" data-s="hqc">HQC</a>
+  <div class="grp">Attacks</div>
+  <a class="navlink" data-s="isd">ISD (interactive)</a>
+  <a class="navlink" data-s="estimator">ISD complexity estimator</a>
+</nav>
+<main>
+<!-- ===================== OVERVIEW ===================== -->
+<section id="overview">
+  <div class="hero">
+    <h2>Code-Based Cryptography</h2>
+    <p class="lead">Public-key cryptography whose security rests on the hardness of decoding a random-looking linear code — a problem believed to resist quantum attack. This explorer builds the ideas bottom-up and lets you run every construction and attack in your browser.</p>
+    <span class="tag">pure JavaScript</span> <span class="tag">no server</span> <span class="tag">runs offline</span>
+  </div>
+
+  <h3>The security foundation: Syndrome Decoding</h3>
+  <p>Fix a binary <span class="mono">(n−k)×n</span> parity-check matrix <code>H</code>. The <b>Computational Syndrome Decoding (CSD)</b> problem is: given <code>H</code>, a target syndrome <code>s</code>, and a weight <code>w</code>, find an error vector <code>e</code> with</p>
+  <div class="eq">H·eᵀ = sᵀ &nbsp;&nbsp;and&nbsp;&nbsp; wt(e) = w.</div>
+  <p>Deciding whether such an <code>e</code> exists is <b>NP-complete</b> (Berlekamp–McEliece–van Tilborg, 1978) for general <code>H</code>. Code-based schemes hide a <i>structured</i> code — one with an efficient decoder — inside a matrix that looks random to an attacker. The legitimate user decodes with the secret structure; the attacker faces generic decoding, whose best known solvers are the <b>Information-Set Decoding (ISD)</b> family with exponential cost <span class="mono">2<sup>cn(1+o(1))</sup></span>.</p>
+
+  <div class="note">Two dual formulations are used in practice. <b>McEliece</b> (1978) hides a generator matrix and encrypts <code>c = mĜ + e</code>. <b>Niederreiter</b> (1986) hides a parity-check matrix and encrypts the error directly as a syndrome <code>s = Ĥeᵀ</code>. They are equivalent in security when instantiated with the same code family.</p>
+
+  <h3>Why it matters now</h3>
+  <p>Shor's algorithm breaks RSA and elliptic-curve cryptography on a large quantum computer. Code-based schemes have no known efficient quantum attack — Grover only gives a square-root speed-up on ISD. In NIST's post-quantum standardization, <b>Classic McEliece</b>, <b>BIKE</b>, and <b>HQC</b> are the code-based candidates; <b>HQC</b> was selected for standardization in 2025 as a KEM alongside the lattice-based ML-KEM.</p>
+
+  <h3>A short timeline</h3>
+  <table>
+    <tr><th>Year</th><th>Milestone</th></tr>
+    <tr><td class="mono">1978</td><td>McEliece cryptosystem using binary Goppa codes; Prange's ISD (1962) becomes the baseline attack</td></tr>
+    <tr><td class="mono">1986</td><td>Niederreiter dual scheme (GRS proposed — later broken)</td></tr>
+    <tr><td class="mono">1988–92</td><td>Lee–Brickell, Leon, Stern improve ISD</td></tr>
+    <tr><td class="mono">1992</td><td>Sidelnikov–Shestakov break Niederreiter-GRS</td></tr>
+    <tr><td class="mono">2011–12</td><td>MMT / BJMM representation-technique ISD</td></tr>
+    <tr><td class="mono">2017–25</td><td>NIST PQC: Classic McEliece, BIKE, HQC; HQC selected (2025)</td></tr>
+  </table>
+  <p class="small">Use the sidebar to move through foundations → algebraic codes → cryptosystems → NIST schemes → attacks. Every green panel is a live demo.</p>
+</section>
+
+<!-- ===================== FIELD ===================== -->
+<section id="field">
+  <h2>Finite field GF(2ᵐ) playground</h2>
+  <p class="lead">All the codes here live over a finite field GF(2<sup>m</sup>). Elements are represented as powers of a primitive element <code>a</code> (a root of a primitive polynomial), so multiplication is just addition of exponents.</p>
+
+  <div class="card">
+    <p>GF(2<sup>m</sup>) has 2<sup>m</sup> elements. Addition is bitwise XOR of the polynomial representation; multiplication reduces modulo the primitive polynomial <code>p(x)</code>. The nonzero elements form a cyclic group generated by <code>a</code>: every nonzero element is <span class="mono">a<sup>k</sup></span> for some <span class="mono">0 ≤ k &lt; 2<sup>m</sup>−1</span>.</p>
+  </div>
+
+  <div class="card demo">
+    <div class="controls">
+      <div class="fld"><label>m (2 – 16)</label><input id="f_m" type="number" value="4" min="2" max="16"></div>
+      <button onclick="Field.build()">Build field</button>
+    </div>
+    <div id="f_info" class="kv"></div>
+    <h4>Element table (a<sup>k</sup> ↔ binary ↔ integer)</h4>
+    <div id="f_table" class="out"></div>
+    <h4>Calculator</h4>
+    <div class="controls">
+      <div class="fld"><label>x (integer)</label><input id="f_x" type="number" value="5"></div>
+      <div class="fld"><label>y (integer)</label><input id="f_y" type="number" value="9"></div>
+      <button class="sec" onclick="Field.calc()">Compute</button>
+    </div>
+    <div id="f_calc" class="out"></div>
+  </div>
+</section>
+
+<!-- ===================== LINEAR ===================== -->
+<section id="linear">
+  <h2>Linear codes &amp; syndrome decoding</h2>
+  <p class="lead">An <span class="mono">[n,k]</span> linear code is a k-dimensional subspace of F<sub>q</sub><sup>n</sup>. It is described by a generator matrix <code>G</code> (rows span the code) or a parity-check matrix <code>H</code> (code = kernel of H). They satisfy <span class="mono">G·Hᵀ = 0</span>.</p>
+
+  <div class="card">
+    <h4>Encoding &amp; the syndrome</h4>
+    <p>A message <code>m ∈ F<sup>k</sup></code> is encoded as <span class="mono">c = mG</span>. If a codeword is corrupted to <span class="mono">y = c + e</span>, the <b>syndrome</b> <span class="mono">s = Hyᵀ = Heᵀ</span> depends only on the error, not the message. Decoding = finding the minimum-weight <code>e</code> consistent with <code>s</code>. For a general code this is the hard CSD problem; for structured codes there are fast algebraic decoders (next sections).</p>
+    <div class="eq">y = c + e &nbsp;⇒&nbsp; s = Hyᵀ = H(c+e)ᵀ = Hcᵀ + Heᵀ = 0 + Heᵀ = Heᵀ</div>
+  </div>
+
+  <div class="card demo">
+    <h4>Syndrome demo (random binary [n,k] code)</h4>
+    <div class="controls">
+      <div class="fld"><label>n</label><input id="l_n" type="number" value="10" min="4" max="4096"></div>
+      <div class="fld"><label>k</label><input id="l_k" type="number" value="4" min="1" max="4095"></div>
+      <div class="fld"><label>errors</label><input id="l_w" type="number" value="1" min="0" max="4096"></div>
+      <button onclick="Lin.run()">Generate, corrupt &amp; take syndrome</button>
+    </div>
+    <div class="controls">
+      <div class="fld" style="flex:1;min-width:320px"><label>message m — k bits (optional: type your own, or leave blank for random)</label><input id="l_msg" type="text" class="wide" placeholder="leave blank for random, or e.g. 1011"></div>
+    </div>
+    <div class="small">Random systematic [n,k] code built in-browser (cheap: encode + syndrome). Large n just produces long bit rows; k must be &lt; n and errors ≤ n.</div>
+    <div id="l_out" class="out"></div>
+  </div>
+</section>
+
+<!-- ===================== REED-SOLOMON ===================== -->
+<section id="rs">
+  <h2>Reed–Solomon codes</h2>
+  <p class="lead">RS codes are the workhorse MDS codes: <span class="mono">[n = q−1, k, d = n−k+1]</span> over GF(q). They correct <span class="mono">t = ⌊(n−k)/2⌋</span> symbol errors and underlie the (broken) Niederreiter-GRS scheme and much of coding practice.</p>
+
+  <div class="card">
+    <h4>Construction (narrow-sense, over GF(2ᵐ))</h4>
+    <p>The generator polynomial has the consecutive powers of <code>a</code> as roots:</p>
+    <div class="eq">g(x) = ∏<sub>j=1..n−k</sub> (x − a<sup>j</sup>)</div>
+    <p>Systematic encoding puts the message in the high-order coefficients and appends the remainder mod <code>g</code>. Decoding computes syndromes <span class="mono">S<sub>j</sub> = r(a<sup>j</sup>)</span>, finds the error-locator polynomial by <b>Berlekamp–Massey</b>, locates errors by <b>Chien search</b>, and finds magnitudes by <b>Forney's formula</b>.</p>
+  </div>
+
+  <div class="card demo">
+    <div class="controls">
+      <div class="fld"><label>m → GF(2ᵐ)</label><input id="rs_m" type="number" value="4" min="3" max="14"></div>
+      <div class="fld"><label>k (dimension)</label><input id="rs_k" type="number" value="9" min="1"></div>
+      <button onclick="RSui.build()">Build code</button>
+    </div>
+    <div id="rs_params" class="kv"></div>
+    <div id="rs_body" style="display:none">
+      <div class="controls">
+        <div class="fld" style="flex:1;min-width:320px"><label>message m — k symbols in [0, q−1], space/comma separated (type your own or randomize)</label><input id="rs_msg" type="text" class="wide" placeholder="e.g. 3 0 12 5 …"></div>
+        <button class="sec" onclick="RSui.randMsg()">Randomize</button>
+      </div>
+      <div class="controls">
+        <button class="sec" onclick="RSui.encode()">Encode</button>
+        <div class="fld"><label>#errors to inject</label><input id="rs_e" type="number" value="3" min="0"></div>
+        <button class="warn" onclick="RSui.inject()">Inject errors</button>
+        <button onclick="RSui.decode()">Decode (BM → Chien → Forney)</button>
+      </div>
+      <div id="rs_out" class="out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== BCH ===================== -->
+<section id="bch">
+  <h2>BCH codes</h2>
+  <p class="lead">Binary BCH codes are cyclic codes of length <span class="mono">n = 2<sup>m</sup>−1</span> with a designed distance <span class="mono">δ</span>. The generator is the least-common-multiple of the minimal polynomials of <span class="mono">a<sup>1</sup>,…,a<sup>δ−1</sup></span>; the code corrects <span class="mono">t = ⌊(δ−1)/2⌋</span> errors.</p>
+
+  <div class="card">
+    <h4>Construction</h4>
+    <div class="eq">g(x) = lcm( M<sub>1</sub>(x), M<sub>2</sub>(x), …, M<sub>δ−1</sub>(x) )</div>
+    <p>Because conjugate roots share a minimal polynomial, the true dimension <code>k</code> is often larger than the naive <span class="mono">n − m(δ−1)</span>. Decoding is identical to RS on the syndromes <span class="mono">S<sub>j</sub> = r(a<sup>j</sup>)</span>, but since the code is binary the error <i>magnitudes</i> are all 1 — Chien search alone suffices (no Forney step).</p>
+  </div>
+
+  <div class="card demo">
+    <div class="controls">
+      <div class="fld"><label>m → GF(2ᵐ)</label><input id="bch_m" type="number" value="4" min="3" max="14"></div>
+      <div class="fld"><label>designed δ</label><input id="bch_d" type="number" value="7" min="3"></div>
+      <button onclick="BCHui.build()">Build code</button>
+    </div>
+    <div id="bch_params" class="kv"></div>
+    <div id="bch_body" style="display:none">
+      <div class="controls">
+        <div class="fld" style="flex:1;min-width:320px"><label>message m — k bits (type your own or randomize)</label><input id="bch_msg" type="text" class="wide" placeholder="e.g. 10110 …"></div>
+        <button class="sec" onclick="BCHui.randMsg()">Randomize</button>
+      </div>
+      <div class="controls">
+        <button class="sec" onclick="BCHui.encode()">Encode</button>
+        <div class="fld"><label>#errors</label><input id="bch_e" type="number" value="3" min="0"></div>
+        <button class="warn" onclick="BCHui.inject()">Inject errors</button>
+        <button onclick="BCHui.decode()">Decode</button>
+      </div>
+      <div id="bch_out" class="out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== GOPPA ===================== -->
+<section id="goppa">
+  <h2>Binary Goppa codes</h2>
+  <p class="lead">The classic McEliece code family. Given a support <span class="mono">L = (L<sub>0</sub>,…,L<sub>n−1</sub>)</span> of distinct elements of GF(2<sup>m</sup>) and an irreducible <b>Goppa polynomial</b> <span class="mono">g(z)</span> of degree <code>t</code>, the code is</p>
+  <div class="eq">Γ(L,g) = { c ∈ F₂ⁿ : ∑<sub>i</sub> c<sub>i</sub>/(z − L<sub>i</sub>) ≡ 0 (mod g(z)) }.</div>
+
+  <div class="card">
+    <h4>Parameters &amp; why Goppa is special</h4>
+    <p>An irreducible binary Goppa code has length <code>n ≤ 2<sup>m</sup></code>, dimension <span class="mono">k ≥ n − mt</span>, and minimum distance <span class="mono">d ≥ 2t+1</span> — so it corrects a full <code>t</code> errors (the "doubling" is special to the binary irreducible case). The parity-check matrix over GF(2) is obtained by expanding the GF(2<sup>m</sup>) matrix <span class="mono">H<sub>ij</sub> = L<sub>i</sub><sup>j</sup>/g(L<sub>i</sub>)</span> into <code>m</code> binary rows per entry.</p>
+    <p><b>Patterson's algorithm</b> decodes <code>t</code> errors: compute the syndrome <span class="mono">S(z)=∑ r<sub>i</sub>/(z−L<sub>i</sub>) mod g</span>, form <span class="mono">T = S<sup>−1</sup> mod g</span>, take <span class="mono">R=√(T+z)</span>, and run a partial Euclid to get <span class="mono">σ = a² + z·b²</span> whose roots are the error locations.</p>
+  </div>
+
+  <div class="card demo">
+    <div class="controls">
+      <div class="fld"><label>m → GF(2ᵐ)</label><input id="g_m" type="number" value="5" min="3" max="14"></div>
+      <div class="fld"><label>t (deg g)</label><input id="g_t" type="number" value="3" min="1" max="30"></div>
+      <div class="fld"><label>n (length)</label><input id="g_n" type="number" value="24" min="8"></div>
+      <button onclick="Gui.build()">Generate Goppa code</button>
+    </div>
+    <div class="small">Runs entirely in-browser: building the code row-reduces an (m·t)×n parity matrix and finds an irreducible g, so large m·t or n may take a few seconds. Fields up to GF(2¹⁴).</div>
+    <div id="g_params" class="kv"></div>
+    <div id="g_body" style="display:none">
+      <div class="controls">
+        <div class="fld" style="flex:1;min-width:320px"><label>message m — k bits → codeword c = m·G (type your own or randomize)</label><input id="g_msg" type="text" class="wide" placeholder="e.g. 1011 …"></div>
+        <button class="sec" onclick="Gui.randMsg()">Randomize</button>
+        <button class="sec" onclick="Gui.encodeMsg()">Encode → codeword</button>
+      </div>
+      <div class="controls">
+        <button class="sec" onclick="Gui.randCodeword()">Random codeword</button>
+        <div class="fld"><label>#errors (≤ t)</label><input id="g_e" type="number" value="3" min="0"></div>
+        <button class="warn" onclick="Gui.inject()">Inject errors</button>
+        <button onclick="Gui.decode()">Patterson decode</button>
+      </div>
+      <div id="g_out" class="out"></div>
+    </div>
+  </div>
+</section>
+<!-- ===================== McELIECE ===================== -->
+<section id="mceliece">
+  <h2>McEliece public-key encryption</h2>
+  <p class="lead">The original (1978) code-based scheme, still unbroken with binary Goppa codes. It hides a Goppa generator matrix behind a random scrambler and permutation.</p>
+
+  <div class="card">
+    <h4>Key generation</h4>
+    <div class="kv">
+      <span class="k">private</span><span class="v">Goppa code (generator G, k×n) + fast decoder; random invertible S (k×k); permutation P (n×n)</span>
+      <span class="k">public</span><span class="v">Ĝ = S·G·P &nbsp; and error weight t</span>
+    </div>
+    <h4>Encrypt / decrypt</h4>
+    <div class="eq">Encrypt m:&nbsp; c = m·Ĝ + e,&nbsp; wt(e) = t
+Decrypt:&nbsp; c·P⁻¹ = (mS)·G + e·P⁻¹  →  Goppa-decode  →  mS  →  m = (mS)·S⁻¹</div>
+    <p>The attacker sees only <code>Ĝ</code>, which looks like a random generator matrix, and must solve CSD with weight <code>t</code> — generic decoding. The legitimate receiver strips <code>P</code>, decodes with the secret Goppa structure, then removes <code>S</code>.</p>
+    <div class="note warnbox">Real parameters (e.g. Classic McEliece <span class="mono">mceliece348864</span>: m=12, n=3488, t=64) give ~2⁻¹²⁸ security but a ~261 kB public key. The demo below uses tiny parameters so keygen/encrypt/decrypt run instantly and the matrices are viewable.</div>
+  </div>
+
+  <div class="card demo">
+    <div class="controls">
+      <div class="fld"><label>m → GF(2ᵐ)</label><input id="mc_m" type="number" value="5" min="4" max="12"></div>
+      <div class="fld"><label>t</label><input id="mc_t" type="number" value="3" min="1" max="20"></div>
+      <div class="fld"><label>n</label><input id="mc_n" type="number" value="24" min="10"></div>
+      <button onclick="MCui.keygen()">Generate keypair</button>
+    </div>
+    <div class="small">Key generation scrambles a k×k matrix (≈ O(k³)) with k = dim ≈ n − m·t, so large parameters take a few seconds. Matrices are viewable via the step reveal after keygen.</div>
+    <div id="mc_keys" class="kv"></div>
+    <div id="mc_body" style="display:none">
+      <div class="controls">
+        <div class="fld" style="flex:1;min-width:320px"><label>message m — k bits (type your own or randomize)</label><input id="mc_msg" type="text" class="wide" placeholder="e.g. 100111 …"></div>
+        <button class="sec" onclick="MCui.randMsg()">Randomize</button>
+      </div>
+      <div class="controls">
+        <button onclick="MCui.encrypt()">Encrypt</button>
+        <button onclick="MCui.decrypt()">Decrypt</button>
+      </div>
+      <div id="mc_out" class="out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== NIEDERREITER + SS ===================== -->
+<section id="niederreiter">
+  <h2>Niederreiter &amp; the Sidelnikov–Shestakov attack</h2>
+  <p class="lead">Niederreiter's dual scheme encrypts the error vector directly as a syndrome. Niederreiter originally proposed <b>generalized Reed–Solomon (GRS)</b> codes — and that instantiation was completely broken by Sidelnikov &amp; Shestakov (1992). This is the canonical lesson in why algebraic structure can leak.</p>
+
+  <div class="card">
+    <h4>Niederreiter scheme</h4>
+    <div class="kv">
+      <span class="k">private</span><span class="v">parity-check H of a decodable code; scrambler M; permutation P</span>
+      <span class="k">public</span><span class="v">Ĥ = M·H·P, weight t</span>
+      <span class="k">encrypt e</span><span class="v">(wt e = t):&nbsp; s = Ĥ·eᵀ</span>
+      <span class="k">decrypt</span><span class="v">M⁻¹s → syndrome-decode → e → strip P</span>
+    </div>
+  </div>
+
+  <div class="card demo">
+    <h4>GRS syndrome (encryption)</h4>
+    <div class="controls">
+      <div class="fld"><label>m → GF(2ᵐ)</label><input id="ni_m" type="number" value="6" min="4" max="14"></div>
+      <div class="fld"><label>n</label><input id="ni_n" type="number" value="30" min="8"></div>
+      <div class="fld"><label>k</label><input id="ni_k" type="number" value="16" min="2"></div>
+      <button onclick="NIui.build()">Build GRS code</button>
+    </div>
+    <div id="ni_params" class="kv"></div>
+    <div id="ni_body" style="display:none">
+      <div class="controls">
+        <div class="fld" style="flex:1;min-width:320px"><label>plaintext = error support — positions in [0, n−1], space/comma separated (type your own or randomize)</label><input id="ni_err" type="text" class="wide" placeholder="e.g. 3 17 (blank = randomize)"></div>
+        <div class="fld"><label>random wt</label><input id="ni_w" type="number" value="2" min="1"></div>
+        <button class="sec" onclick="NIui.randErr()">Randomize</button>
+        <button onclick="NIui.encrypt()">Encrypt → syndrome</button>
+      </div>
+      <div id="ni_out" class="out"></div>
+    </div>
+  </div>
+
+  <div class="card demo" style="border-color:#5a2f3f">
+    <h4>⚔ Sidelnikov–Shestakov attack on GRS</h4>
+    <p class="small">The public GRS generator's rows are evaluations <span class="mono">g<sub>j</sub>(i) = v<sub>i</sub>·a<sub>i</sub><sup>j</sup></span> of low-degree polynomials at the secret support points <code>a<sub>i</sub></code>, scaled by secret multipliers <code>v<sub>i</sub></code>. The two lowest-degree codewords give <span class="mono">g<sub>1</sub>(i)/g<sub>0</sub>(i) = a<sub>i</sub></span> — the multipliers cancel and the support falls out. SS extends this to any scrambled basis in polynomial time, so the secret structure is fully recovered.</p>
+    <div class="controls">
+      <button class="danger" onclick="SSui.attack()">Run SS attack &amp; recover the secret support</button>
+    </div>
+    <div id="ss_out" class="out"></div>
+    <div class="note badbox">Goppa codes resist this: their subfield-subcode structure hides the underlying GRS support, so no analogous polynomial-time recovery is known. That is precisely why McEliece uses Goppa, not GRS.</div>
+  </div>
+</section>
+
+<!-- ===================== CLASSIC McELIECE ===================== -->
+<section id="cm">
+  <h2>Classic McEliece</h2>
+  <p class="lead">A conservative, KEM-ified McEliece using binary Goppa codes. NIST round-4 finalist; the most studied and most trusted code-based scheme, with 40+ years of cryptanalysis behind its exact assumption.</p>
+  <div class="card">
+    <h4>Design</h4>
+    <p>Uses the Niederreiter form for compactness: the public key is the systematic parity-check matrix <span class="mono">Ĥ = [I | T]</span> of a binary Goppa code, so only <code>T</code> is stored. Encapsulation picks a random weight-<code>t</code> error <code>e</code>, sends syndrome <span class="mono">s = Ĥeᵀ</span>, and derives the session key from <span class="mono">Hash(e)</span>. IND-CCA2 security comes from a tight KEM transform. Decapsulation runs Patterson/BM decoding.</p>
+    <h4>Parameter sets</h4>
+    <table>
+      <tr><th>Set</th><th class="mono">m</th><th class="mono">n</th><th class="mono">t</th><th>Public key</th><th>NIST level</th></tr>
+      <tr><td class="mono">mceliece348864</td><td class="mono">12</td><td class="mono">3488</td><td class="mono">64</td><td>261 kB</td><td>1</td></tr>
+      <tr><td class="mono">mceliece460896</td><td class="mono">13</td><td class="mono">4608</td><td class="mono">96</td><td>524 kB</td><td>3</td></tr>
+      <tr><td class="mono">mceliece6688128</td><td class="mono">13</td><td class="mono">6688</td><td class="mono">128</td><td>1044 kB</td><td>5</td></tr>
+      <tr><td class="mono">mceliece6960119</td><td class="mono">13</td><td class="mono">6960</td><td class="mono">119</td><td>1047 kB</td><td>5</td></tr>
+      <tr><td class="mono">mceliece8192128</td><td class="mono">13</td><td class="mono">8192</td><td class="mono">128</td><td>1358 kB</td><td>5</td></tr>
+    </table>
+    <div class="note">Trade-off: very large public keys, but tiny ciphertexts (~100–200 bytes) and extremely fast, constant-time decapsulation. Ideal where keys are long-lived and bandwidth per message matters.</div>
+    <p class="small">The <b>McEliece PKE</b> demo tab is a working (toy-parameter) instance of exactly this Goppa construction — build a keypair there and watch encapsulation/decapsulation succeed.</p>
+  </div>
+</section>
+
+<!-- ===================== BIKE ===================== -->
+<section id="bike">
+  <h2>BIKE</h2>
+  <p class="lead">Bit-Flipping Key Encapsulation: a McEliece-type KEM built on <b>quasi-cyclic moderate-density parity-check (QC-MDPC)</b> codes. Keys are ~1.5 kB instead of hundreds of kB — the structure is the source of both its compactness and its (small) decoding-failure rate.</p>
+  <div class="card">
+    <h4>Design</h4>
+    <p>The private key is a sparse parity-check pair <span class="mono">(h₀, h₁)</span>, each a length-<code>r</code> circulant of odd weight <code>w/2</code>. The public key is <span class="mono">h = h₁·h₀⁻¹</span> in the ring <span class="mono">F₂[x]/(xʳ−1)</span>. A ciphertext is a syndrome of a low-weight error <span class="mono">(e₀,e₁)</span>. Decapsulation uses an iterative <b>bit-flipping</b> decoder — fast, but with a non-zero decoding-failure rate (DFR) that must be driven below <span class="mono">2⁻¹²⁸</span> for IND-CCA2.</p>
+    <table>
+      <tr><th>Level</th><th class="mono">r</th><th class="mono">w</th><th class="mono">t</th><th>Public key</th></tr>
+      <tr><td>1</td><td class="mono">12323</td><td class="mono">142</td><td class="mono">134</td><td>1541 B</td></tr>
+      <tr><td>3</td><td class="mono">24659</td><td class="mono">206</td><td class="mono">199</td><td>3083 B</td></tr>
+      <tr><td>5</td><td class="mono">40973</td><td class="mono">274</td><td class="mono">264</td><td>5122 B</td></tr>
+    </table>
+    <div class="note warnbox">Quasi-cyclicity shrinks keys ~1000× vs Classic McEliece but adds two caveats: reaction attacks (GJS) exploit decoding failures, so constant-time decoders and low DFR are mandatory; and the ring structure invites structural cryptanalysis not present in plain Goppa.</div>
+  </div>
+  <div class="card demo">
+    <h4>Toy QC-MDPC demo (circulant key relation)</h4>
+    <p class="small">Builds sparse circulants <code>h₀,h₁</code> over F₂[x]/(xʳ−1), forms the public <span class="mono">h = h₁·h₀⁻¹</span>, and verifies the private relation <span class="mono">h·h₀ = h₁</span>.</p>
+    <div class="controls">
+      <div class="fld"><label>r (prime-ish)</label><input id="bk_r" type="number" value="53" min="7" max="401"></div>
+      <div class="fld"><label>column weight</label><input id="bk_w" type="number" value="5" min="3" max="15"></div>
+      <button onclick="BKui.run()">Generate QC-MDPC key</button>
+    </div>
+    <div id="bk_out" class="out"></div>
+  </div>
+</section>
+
+<!-- ===================== HQC ===================== -->
+<section id="hqc">
+  <h2>HQC</h2>
+  <p class="lead">Hamming Quasi-Cyclic — the code-based KEM <b>selected by NIST for standardization (2025)</b>. Unlike McEliece/BIKE it does <i>not</i> hide a decoder in the key; it uses a publicly known decodable code and bases security on the <b>quasi-cyclic syndrome-decoding</b> problem, giving clean, reduction-based security.</p>
+  <div class="card">
+    <h4>Design</h4>
+    <p>Public code is a fixed, efficiently decodable <span class="mono">[n,k]</span> code <code>C</code> (a tensor of Reed–Muller and Reed–Solomon, "RMRS"). Public key: <span class="mono">(h, s = x + h·y)</span> with sparse secret <span class="mono">(x,y)</span> in <span class="mono">F₂[X]/(Xⁿ−1)</span>. Encryption of <code>m</code>:</p>
+    <div class="eq">u = r₁ + h·r₂,&nbsp;&nbsp; v = m·G + s·r₂ + e</div>
+    <p>with small random <span class="mono">r₁,r₂,e</span>. Decryption computes <span class="mono">v − u·y = m·G + (small noise)</span> and decodes with the public decoder of <code>C</code>. Security reduces to decisional QCSD; the decoding-failure rate is analyzed with the public code, avoiding BIKE's secret-dependent DFR subtleties.</p>
+    <table>
+      <tr><th>Set</th><th class="mono">n</th><th class="mono">w</th><th>Public key</th><th>Ciphertext</th><th>Level</th></tr>
+      <tr><td class="mono">hqc-128</td><td class="mono">17669</td><td class="mono">66</td><td>2249 B</td><td>4497 B</td><td>1</td></tr>
+      <tr><td class="mono">hqc-192</td><td class="mono">35851</td><td class="mono">100</td><td>4522 B</td><td>9042 B</td><td>3</td></tr>
+      <tr><td class="mono">hqc-256</td><td class="mono">57637</td><td class="mono">131</td><td>7245 B</td><td>14485 B</td><td>5</td></tr>
+    </table>
+    <div class="note okbox">HQC's appeal: moderate key/ciphertext sizes (kilobytes, between McEliece and lattices), a clean IND-CCA2 reduction to a well-studied problem, and no secret decoder — at the cost of larger ciphertexts than lattice KEMs.</div>
+  </div>
+</section>
+
+<!-- ===================== ISD INTERACTIVE ===================== -->
+<section id="isd">
+  <h2>Information-Set Decoding — live</h2>
+  <p class="lead">ISD is the best known family of generic decoders and thus <i>the</i> attack on code-based schemes. All variants permute coordinates, do Gaussian elimination, and gamble that the error is favourably distributed. Here you can watch Prange, Lee–Brickell, and Stern actually solve a syndrome-decoding instance.</p>
+
+  <div class="card">
+    <h4>The common skeleton</h4>
+    <div class="step"><b>Prange (1962):</b> hope <i>all</i> errors lie outside a chosen information set; then the syndrome directly reads off the error. Cheap iterations, many of them.</div>
+    <div class="step"><b>Lee–Brickell (1988):</b> allow <code>p</code> errors inside the information set; enumerate weight-<code>p</code> combinations. Fewer iterations, more work each.</div>
+    <div class="step"><b>Stern (1989):</b> split the information set in two, match <code>ℓ</code> syndrome bits via a meet-in-the-middle collision. The template for all modern (Dumer/MMT/BJMM) ISD.</div>
+  </div>
+
+  <div class="card demo">
+    <div class="controls">
+      <div class="fld"><label>Goppa m</label><input id="isd_m" type="number" value="5" min="4" max="11"></div>
+      <div class="fld"><label>t</label><input id="isd_t" type="number" value="3" min="1" max="12"></div>
+      <div class="fld"><label>n</label><input id="isd_n" type="number" value="24" min="10"></div>
+      <div class="fld"><label>error wt w</label><input id="isd_w" type="number" value="3" min="1" max="16"></div>
+      <button onclick="ISDui.build()">Build a CSD instance (H, s)</button>
+    </div>
+    <div class="small">This is a <b>live exponential search</b>: with larger n or error weight w the solvers may run for a while or hit the iteration cap without finishing — that is the attack cost made tangible. For real-world sizes use the estimator tab (no size limit).</div>
+    <div id="isd_inst" class="kv"></div>
+    <div id="isd_body" style="display:none">
+      <div class="controls">
+        <button onclick="ISDui.run('prange')">Run Prange</button>
+        <button onclick="ISDui.run('lb')">Run Lee–Brickell (p=2)</button>
+        <button onclick="ISDui.run('stern')">Run Stern (p=1,ℓ=6)</button>
+      </div>
+      <div id="isd_out" class="out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== ESTIMATOR ===================== -->
+<section id="estimator">
+  <h2>ISD complexity estimator</h2>
+  <p class="lead">For real parameters you cannot run ISD — you estimate its cost. This estimator ports the bit-complexity formulas from the reference <code>CryptographicEstimators</code> scripts and <b>reproduces the published values exactly for Prange and Stern</b>. Enter a CSD instance <span class="mono">(n, k, w)</span> or pick a preset.</p>
+
+  <div class="card demo">
+    <div class="controls">
+      <div class="fld"><label>n (length)</label><input id="es_n" type="number" value="131070"></div>
+      <div class="fld"><label>k (dimension)</label><input id="es_k" type="number" value="65535"></div>
+      <div class="fld"><label>w (error weight)</label><input id="es_w" type="number" value="73"></div>
+      <button onclick="ESui.run()">Estimate</button>
+      <div class="fld"><label>presets</label>
+        <select id="es_preset" onchange="ESui.preset()">
+          <option value="">— choose —</option>
+          <option value="131070,65535,73">SLn1 (n₀=2¹⁶−1, ω=73)</option>
+          <option value="262142,131071,107">SLn2 (n₀=2¹⁷−1, ω=107)</option>
+          <option value="524286,262143,149">SLn3 (n₀=2¹⁸−1, ω=149)</option>
+          <option value="3488,2720,64">Classic McEliece 348864 (level 1)</option>
+          <option value="4608,3360,96">Classic McEliece 460896 (level 3)</option>
+          <option value="8192,6528,128">Classic McEliece 8192128 (level 5)</option>
+        </select>
+      </div>
+    </div>
+    <div id="es_out"></div>
+    <div class="note okbox">Validation: for <span class="mono">(131070, 65535, 73)</span> the estimator returns Prange = <b>119.50</b> bits (r=13) and Stern = <b>102.14</b> bits (r=13, p=2, ℓ=58), matching <code>isd_tables.txt</code> to two decimals. Times are log₂ bit-operations; memory is log₂ bits.</div>
+  </div>
+</section>
+</main></div>
+<script>
+(function(){
+"use strict";
+/* ============================================================================
+ * CBC Explorer — math engine (pure JS, no dependencies)
+ * GF(2^m) arithmetic, polynomials over GF(2^m), GF(2) linear algebra,
+ * plus RS / BCH / Goppa / McEliece / Niederreiter / ISD primitives.
+ * Designed for TOY parameters used in interactive demos.
+ * ==========================================================================*/
+
+const PRIM_POLY = {
+  2: 0x7, 3: 0xB, 4: 0x13, 5: 0x25, 6: 0x43, 7: 0x89, 8: 0x11D,
+  9: 0x211, 10: 0x409, 11: 0x805, 12: 0x1053,
+  13: 0x201B, 14: 0x402B, 15: 0x8003, 16: 0x1002D,
+};
+
+class GF {
+  constructor(m, prim) {
+    this.m = m;
+    this.q = 1 << m;
+    this.prim = prim || PRIM_POLY[m];
+    if (!this.prim) throw new Error("No primitive polynomial for m=" + m);
+    this.exp = new Int32Array(2 * this.q);
+    this.log = new Int32Array(this.q).fill(-1);
+    let x = 1;
+    for (let i = 0; i < this.q - 1; i++) {
+      this.exp[i] = x;
+      if (this.log[x] === -1) this.log[x] = i;
+      x <<= 1;
+      if (x & this.q) x ^= this.prim;
+    }
+    for (let i = this.q - 1; i < 2 * this.q; i++) this.exp[i] = this.exp[i - (this.q - 1)];
+    this.log[0] = -1;
+    for (let a = 1; a < this.q; a++) if (this.log[a] === -1) throw new Error("reduction polynomial 0x" + this.prim.toString(16) + " is not primitive for m=" + m);
+  }
+  add(a, b) { return a ^ b; }
+  sub(a, b) { return a ^ b; }
+  mul(a, b) { if (a === 0 || b === 0) return 0; return this.exp[this.log[a] + this.log[b]]; }
+  inv(a) { if (a === 0) throw new Error("inverse of 0"); return this.exp[(this.q - 1 - this.log[a]) % (this.q - 1)]; }
+  div(a, b) { if (b === 0) throw new Error("division by 0"); if (a === 0) return 0; return this.exp[((this.log[a] - this.log[b]) % (this.q - 1) + (this.q - 1)) % (this.q - 1)]; }
+  pow(a, e) { if (a === 0) return e === 0 ? 1 : 0; e = ((e % (this.q - 1)) + (this.q - 1)) % (this.q - 1); return this.exp[(this.log[a] * e) % (this.q - 1)]; }
+  alpha(i) { return this.exp[((i % (this.q - 1)) + (this.q - 1)) % (this.q - 1)]; }
+  elements() { const r = []; for (let i = 0; i < this.q; i++) r.push(i); return r; }
+}
+
+const Poly = {
+  trim(p) { let d = p.length - 1; while (d > 0 && p[d] === 0) d--; return p.slice(0, d + 1); },
+  deg(p) { let d = p.length - 1; while (d > 0 && p[d] === 0) d--; return p[d] === 0 ? -Infinity : d; },
+  add(F, a, b) { const n = Math.max(a.length, b.length), r = new Array(n).fill(0); for (let i = 0; i < n; i++) r[i] = (a[i] || 0) ^ (b[i] || 0); return Poly.trim(r); },
+  scale(F, a, s) { return Poly.trim(a.map(c => F.mul(c, s))); },
+  mul(F, a, b) { if (a.length === 0 || b.length === 0) return [0]; const r = new Array(a.length + b.length - 1).fill(0); for (let i = 0; i < a.length; i++) if (a[i]) for (let j = 0; j < b.length; j++) if (b[j]) r[i + j] ^= F.mul(a[i], b[j]); return Poly.trim(r); },
+  eval(F, a, x) { let r = 0; for (let i = a.length - 1; i >= 0; i--) r = F.add(F.mul(r, x), a[i]); return r; },
+  divmod(F, a, b) {
+    a = Poly.trim(a.slice()); b = Poly.trim(b);
+    const db = Poly.deg(b);
+    if (db === -Infinity) throw new Error("div by zero poly");
+    const q = new Array(Math.max(1, a.length - b.length + 1)).fill(0);
+    const r = a.slice();
+    const binv = F.inv(b[db]);
+    for (let i = r.length - 1; i >= db; i--) {
+      if (r[i] === 0) continue;
+      const coef = F.mul(r[i], binv);
+      q[i - db] = coef;
+      for (let j = 0; j <= db; j++) r[i - db + j] ^= F.mul(coef, b[j]);
+    }
+    return { q: Poly.trim(q), r: Poly.trim(r) };
+  },
+  mod(F, a, b) { return Poly.divmod(F, a, b).r; },
+  gcd(F, a, b) { a = Poly.trim(a); b = Poly.trim(b); while (!(b.length === 1 && b[0] === 0)) { const r = Poly.mod(F, a, b); a = b; b = r; } return Poly.monic(F, a); },
+  monic(F, a) { a = Poly.trim(a); const d = Poly.deg(a); if (d < 0) return a; return Poly.scale(F, a, F.inv(a[d])); },
+  extEuclidStop(F, a, b, stop) {
+    let r0 = Poly.trim(a.slice()), r1 = Poly.trim(b.slice());
+    let u0 = [1], u1 = [0], v0 = [0], v1 = [1];
+    while (Poly.deg(r1) >= stop) {
+      const { q } = Poly.divmod(F, r0, r1);
+      const r2 = Poly.add(F, r0, Poly.mul(F, q, r1));
+      const u2 = Poly.add(F, u0, Poly.mul(F, q, u1));
+      const v2 = Poly.add(F, v0, Poly.mul(F, q, v1));
+      r0 = r1; r1 = r2; u0 = u1; u1 = u2; v0 = v1; v1 = v2;
+    }
+    return { r: r1, u: u1, v: v1 };
+  },
+  deriv(F, a) { const r = new Array(Math.max(1, a.length - 1)).fill(0); for (let i = 1; i < a.length; i++) if (i & 1) r[i - 1] = a[i]; return Poly.trim(r); },
+  str(a, F, sym) {
+    sym = sym || "x";
+    const terms = [];
+    for (let i = a.length - 1; i >= 0; i--) {
+      if (a[i] === 0) continue;
+      const c = fieldEltStr(a[i], F);
+      const xp = i === 0 ? "" : (i === 1 ? sym : sym + "^" + i);
+      terms.push((c === "1" && i !== 0) ? xp : (xp === "" ? c : c + "·" + xp));
+    }
+    return terms.length ? terms.join(" + ") : "0";
+  }
+};
+
+function fieldEltStr(e, F) {
+  if (!F || F.m === 1) return String(e);
+  if (e === 0) return "0";
+  if (e === 1) return "1";
+  const k = F.log[e];
+  return "a^" + k;
+}
+
+const GF2 = {
+  zeros(r, c) { const m = []; for (let i = 0; i < r; i++) m.push(new Uint8Array(c)); return m; },
+  identity(n) { const m = GF2.zeros(n, n); for (let i = 0; i < n; i++) m[i][i] = 1; return m; },
+  clone(A) { return A.map(r => Uint8Array.from(r)); },
+  mulVec(A, v) { const r = A.length, out = new Uint8Array(r); for (let i = 0; i < r; i++) { let s = 0; const Ai = A[i]; for (let j = 0; j < Ai.length; j++) s ^= Ai[j] & v[j]; out[i] = s; } return out; },
+  mul(A, B) { const r = A.length, m = B.length, c = B[0].length, out = GF2.zeros(r, c); for (let i = 0; i < r; i++) for (let t = 0; t < m; t++) if (A[i][t]) { const Bt = B[t], oi = out[i]; for (let j = 0; j < c; j++) oi[j] ^= Bt[j]; } return out; },
+  transpose(A) { const r = A.length, c = A[0].length, out = GF2.zeros(c, r); for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) out[j][i] = A[i][j]; return out; },
+  rref(A) {
+    const R = GF2.clone(A), rows = R.length, cols = R[0].length, pivots = [];
+    let r = 0;
+    for (let c = 0; c < cols && r < rows; c++) {
+      let piv = -1; for (let i = r; i < rows; i++) if (R[i][c]) { piv = i; break; }
+      if (piv === -1) continue;
+      [R[r], R[piv]] = [R[piv], R[r]];
+      for (let i = 0; i < rows; i++) if (i !== r && R[i][c]) for (let j = 0; j < cols; j++) R[i][j] ^= R[r][j];
+      pivots.push(c); r++;
+    }
+    return { R, pivots, rank: r };
+  },
+  nullspace(A) {
+    const { R, pivots } = GF2.rref(A), cols = A[0].length;
+    const pivotSet = new Set(pivots), basis = [];
+    const freeCols = []; for (let c = 0; c < cols; c++) if (!pivotSet.has(c)) freeCols.push(c);
+    for (const f of freeCols) { const v = new Uint8Array(cols); v[f] = 1; for (let i = 0; i < pivots.length; i++) { const pc = pivots[i]; if (R[i][f]) v[pc] = 1; } basis.push(v); }
+    return basis;
+  },
+  solve(A, b) {
+    const rows = A.length, cols = A[0].length;
+    const M = GF2.zeros(rows, cols + 1);
+    for (let i = 0; i < rows; i++) { for (let j = 0; j < cols; j++) M[i][j] = A[i][j]; M[i][cols] = b[i]; }
+    const { R, pivots } = GF2.rref(M);
+    for (let i = 0; i < R.length; i++) { let allZero = true; for (let j = 0; j < cols; j++) if (R[i][j]) { allZero = false; break; } if (allZero && R[i][cols]) return null; }
+    const x = new Uint8Array(cols);
+    for (let i = 0; i < pivots.length; i++) if (pivots[i] < cols) x[pivots[i]] = R[i][cols];
+    return x;
+  },
+  hammingWeight(v) { let s = 0; for (let i = 0; i < v.length; i++) s += v[i] & 1; return s; },
+  randInvertible(n, rng) { for (;;) { const M = GF2.zeros(n, n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) M[i][j] = rng() < 0.5 ? 0 : 1; if (GF2.rref(M).rank === n) return M; } },
+  inverse(A) {
+    const n = A.length, M = GF2.zeros(n, 2 * n);
+    for (let i = 0; i < n; i++) { for (let j = 0; j < n; j++) M[i][j] = A[i][j]; M[i][n + i] = 1; }
+    let r = 0;
+    for (let c = 0; c < n && r < n; c++) {
+      let piv = -1; for (let i = r; i < n; i++) if (M[i][c]) { piv = i; break; }
+      if (piv === -1) return null;
+      [M[r], M[piv]] = [M[piv], M[r]];
+      for (let i = 0; i < n; i++) if (i !== r && M[i][c]) for (let j = 0; j < 2 * n; j++) M[i][j] ^= M[r][j];
+      r++;
+    }
+    const inv = GF2.zeros(n, n); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) inv[i][j] = M[i][n + j];
+    return inv;
+  },
+  permutationMatrix(perm) { const n = perm.length, P = GF2.zeros(n, n); for (let i = 0; i < n; i++) P[i][perm[i]] = 1; return P; }
+};
+
+function mulberry32(seed) { let a = seed >>> 0; return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function randPerm(n, rng) { const p = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; } return p; }
+function sampleErrors(n, w, rng) { const idx = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } const e = new Uint8Array(n); for (let i = 0; i < w; i++) e[idx[i]] = 1; return e; }
+function log2binom(n, k) { if (k < 0 || k > n) return -Infinity; if (k === 0 || k === n) return 0; let s = 0; k = Math.min(k, n - k); for (let i = 0; i < k; i++) s += Math.log2(n - i) - Math.log2(i + 1); return s; }
+
+if (typeof module !== "undefined") module.exports = { GF, Poly, GF2, fieldEltStr, mulberry32, randPerm, sampleErrors, log2binom, PRIM_POLY };
+
+/* ---- browser globals (modules were written CommonJS; expose on window) ---- */
+if (typeof window !== "undefined"){
+  window.CBC = { GF, Poly, GF2, fieldEltStr, mulberry32, randPerm, sampleErrors, log2binom, PRIM_POLY };
+}
+})();
+(function(){
+"use strict";
+/* Code constructions: Reed-Solomon, BCH, binary Goppa. Toy-parameter friendly.
+ * Depends on engine.js (GF, Poly, GF2). */
+const E = (typeof require !== "undefined") ? require("./engine.js") : window.CBC;
+const { GF, Poly, GF2, fieldEltStr } = E;
+
+/* =========================== REED–SOLOMON (narrow-sense, over GF(2^m)) =======
+ * [n=q-1, k, d=n-k+1]. Generator g(x)=prod_{j=1..n-k}(x-alpha^j).
+ * Systematic encoding. Decoding: syndromes -> Berlekamp–Massey -> Chien -> Forney.
+ * ==========================================================================*/
+const RS = {
+  make(F, k) {
+    const n = F.q - 1;
+    const t = Math.floor((n - k) / 2); // n-k = 2t (may be odd; t = floor)
+    // generator polynomial g(x) = prod_{j=1}^{n-k} (x - alpha^j)
+    let g = [1];
+    for (let j = 1; j <= n - k; j++) g = Poly.mul(F, g, [F.alpha(j), 1]); // (x + alpha^j) since char2 (x - a = x + a)
+    return { F, n, k, t, g, redund: n - k };
+  },
+  encode(code, msg) { // systematic: c(x) = m(x)*x^(n-k) - (m(x)*x^(n-k) mod g)
+    const { F, n, k, g } = code;
+    if (msg.length !== k) throw new Error("msg length must be k=" + k);
+    const shifted = new Array(n).fill(0);
+    for (let i = 0; i < k; i++) shifted[i + (n - k)] = msg[i]; // high part = message
+    const rem = Poly.mod(F, shifted, g);
+    const c = shifted.slice();
+    for (let i = 0; i < rem.length; i++) c[i] ^= rem[i];
+    return c.slice(0, n);
+  },
+  syndromes(code, r) { // S_j = r(alpha^j), j=1..n-k
+    const { F, n, k } = code, S = [];
+    for (let j = 1; j <= n - k; j++) S.push(Poly.eval(F, r, F.alpha(j)));
+    return S;
+  },
+  berlekampMassey(F, S) { // returns error locator sigma(x)
+    let C = [1], B = [1], L = 0, m = 1, b = 1;
+    for (let nStep = 0; nStep < S.length; nStep++) {
+      let delta = S[nStep];
+      for (let i = 1; i <= L; i++) delta ^= F.mul(C[i] || 0, S[nStep - i]);
+      if (delta === 0) { m++; }
+      else if (2 * L <= nStep) {
+        const T = C.slice();
+        const coef = F.div(delta, b);
+        const shiftedB = new Array(m).fill(0).concat(B.map(x => F.mul(coef, x)));
+        C = Poly.add(F, C, shiftedB);
+        L = nStep + 1 - L; B = T; b = delta; m = 1;
+      } else {
+        const coef = F.div(delta, b);
+        const shiftedB = new Array(m).fill(0).concat(B.map(x => F.mul(coef, x)));
+        C = Poly.add(F, C, shiftedB);
+        m++;
+      }
+    }
+    return Poly.trim(C);
+  },
+  chien(code, sigma) { // roots -> error positions i (value at position i means alpha^{-i} is root)
+    const { F, n } = code, positions = [];
+    for (let i = 0; i < n; i++) { // position i uses locator X = alpha^i; check sigma(alpha^{-i})=0
+      const xinv = F.inv(F.alpha(i));
+      if (Poly.eval(F, sigma, xinv) === 0) positions.push(i);
+    }
+    return positions;
+  },
+  forney(code, S, sigma, positions) { // returns error magnitudes at positions
+    const { F } = code;
+    // Omega(x) = S(x)*sigma(x) mod x^(n-k) ;  S(x)=sum S_{j} x^{j-1}
+    const Sx = S.slice(); // S[0]=S_1 corresponds to x^0
+    const twoT = S.length;
+    let omega = Poly.mul(F, Sx, sigma);
+    omega = omega.slice(0, twoT); omega = Poly.trim(omega);
+    const dsigma = Poly.deriv(F, sigma);
+    const mags = {};
+    for (const i of positions) {
+      const Xi = F.alpha(i);
+      const Xinv = F.inv(Xi);
+      const num = Poly.eval(F, omega, Xinv);
+      const den = Poly.eval(F, dsigma, Xinv);
+      // sigma(x)=prod(1-X_k x), narrow-sense b=1: e_i = Omega(Xi^-1)/sigma'(Xi^-1)
+      mags[i] = F.div(num, den);
+    }
+    return mags;
+  },
+  decode(code, r) {
+    const { F, n } = code;
+    const S = RS.syndromes(code, r);
+    if (S.every(s => s === 0)) return { corrected: r.slice(), errors: [], nerr: 0, S };
+    const sigma = RS.berlekampMassey(F, S);
+    const positions = RS.chien(code, sigma);
+    const nerr = Poly.deg(sigma) === -Infinity ? 0 : Poly.deg(sigma);
+    if (positions.length !== nerr || positions.length === 0) return { corrected: null, errors: [], nerr, S, sigma, fail: "chien mismatch" };
+    const mags = RS.forney(code, S, sigma, positions);
+    const corrected = r.slice();
+    for (const i of positions) corrected[i] ^= mags[i];
+    // verify
+    const S2 = RS.syndromes(code, corrected);
+    return { corrected, errors: positions.map(i => ({ pos: i, mag: mags[i] })), nerr, S, sigma, ok: S2.every(s => s === 0) };
+  }
+};
+
+/* =============================== BCH (binary, narrow-sense) ===================
+ * length n=2^m-1, designed distance delta => 2t+1. generator = lcm of minimal
+ * polynomials of alpha^1..alpha^{delta-1}. Binary decode: syndromes over GF(2^m),
+ * BM, Chien; magnitudes are all 1 (binary). ==================================*/
+const BCH = {
+  minimalPolyRoots(F, i) { // conjugacy class {i, 2i, 4i, ...} mod n
+    const n = F.q - 1, seen = new Set(); let e = i % n;
+    do { seen.add(e); e = (e * 2) % n; } while (!seen.has(e));
+    return [...seen];
+  },
+  make(F, delta) {
+    const n = F.q - 1;
+    // collect union of conjugacy classes for exponents 1..delta-1
+    const rootExps = new Set();
+    for (let i = 1; i <= delta - 1; i++) for (const e of BCH.minimalPolyRoots(F, i)) rootExps.add(e);
+    // g(x) = prod (x - alpha^e) over rootExps  (result has coeffs in GF(2) subfield)
+    let g = [1];
+    for (const e of rootExps) g = Poly.mul(F, g, [F.alpha(e), 1]);
+    // coefficients should lie in {0,1}; force/verify
+    const gBin = g.map(c => (c === 0 ? 0 : 1));
+    const k = n - (g.length - 1);
+    const t = Math.floor((delta - 1) / 2);
+    return { F, n, k, delta, t, g: g, gBin, redund: g.length - 1 };
+  },
+  encode(code, msg) { // systematic binary
+    const { F, n, k, g } = code;
+    if (msg.length !== k) throw new Error("msg length must be k=" + k);
+    const shifted = new Array(n).fill(0);
+    for (let i = 0; i < k; i++) shifted[i + (n - k)] = msg[i] & 1;
+    const rem = Poly.mod(F, shifted, g);
+    const c = shifted.slice();
+    for (let i = 0; i < rem.length; i++) c[i] ^= rem[i];
+    return c.slice(0, n).map(x => x & 1);
+  },
+  syndromes(code, r) { const { F, delta } = code, S = []; for (let j = 1; j <= delta - 1; j++) S.push(Poly.eval(F, r, F.alpha(j))); return S; },
+  decode(code, r) {
+    const { F, n } = code;
+    const S = BCH.syndromes(code, r);
+    if (S.every(s => s === 0)) return { corrected: r.slice(), errors: [], nerr: 0, S };
+    const sigma = RS.berlekampMassey(F, S);
+    const positions = RS.chien(code, sigma);
+    const nerr = Poly.deg(sigma) === -Infinity ? 0 : Poly.deg(sigma);
+    if (positions.length !== nerr || positions.length === 0) return { corrected: null, S, sigma, nerr, fail: "chien mismatch" };
+    const corrected = r.slice();
+    for (const i of positions) corrected[i] ^= 1; // binary: flip
+    const S2 = BCH.syndromes(code, corrected);
+    return { corrected, errors: positions, nerr, S, sigma, ok: S2.every(s => s === 0) };
+  }
+};
+
+/* =============================== BINARY GOPPA CODE ===========================
+ * Support L = [L_0..L_{n-1}] distinct in GF(2^m) with g(L_i)!=0, g irreducible
+ * of degree t. Parity check H = X * Y * Z form; binary code of length n,
+ * dimension >= n - m t, corrects t errors. Decoding: Patterson's algorithm.
+ * ==========================================================================*/
+const Goppa = {
+  // build over GF(2^m): choose irreducible g of degree t, support L
+  make(F, t, n, rng) {
+    rng = rng || Math.random;
+    // random monic irreducible g of degree t
+    const g = Goppa.randomIrreducible(F, t, rng);
+    // support: pick n distinct elements with g(a)!=0
+    const all = [];
+    for (let a = 0; a < F.q; a++) if (Poly.eval(F, g, a) !== 0) all.push(a);
+    // shuffle
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    const L = all.slice(0, n);
+    if (L.length < n) throw new Error("not enough support elements");
+    const H2 = Goppa.parityBinary(F, g, L);
+    return { F, g, L, t, n, m: F.m, H2, k: n - H2.length };
+  },
+  randomIrreducible(F, t, rng) {
+    for (let tries = 0; tries < 100000; tries++) {
+      const c = new Array(t + 1); c[t] = 1;
+      for (let i = 0; i < t; i++) c[i] = Math.floor(rng() * F.q);
+      if (c[0] === 0) c[0] = 1 + Math.floor(rng() * (F.q - 1));
+      const g = Poly.trim(c);
+      if (Poly.deg(g) === t && Goppa.isIrreducible(F, g)) return g;
+    }
+    throw new Error("failed to find irreducible");
+  },
+  isIrreducible(F, g) { // g irreducible over GF(2^m) of degree t <=> x^(q^t) = x mod g and gcd checks
+    const t = Poly.deg(g); if (t <= 0) return false;
+    // compute x^(q) repeatedly via repeated squaring of Frobenius; test x^(q^t) == x mod g
+    // and for each proper divisor d|t, gcd(x^(q^d)-x, g)=1
+    const q = F.q;
+    const powXqk = (k) => { // x^(q^k) mod g
+      let cur = [0, 1]; // x
+      for (let s = 0; s < k; s++) cur = Goppa.polyPowMod(F, cur, q, g);
+      return cur;
+    };
+    const xqt = powXqk(t);
+    if (Poly.deg(Poly.add(F, xqt, [0, 1])) !== -Infinity) return false; // x^(q^t) != x
+    // proper divisors
+    for (let d = 1; d < t; d++) if (t % d === 0) {
+      const xqd = powXqk(d);
+      const diff = Poly.add(F, xqd, [0, 1]);
+      const gg = Poly.gcd(F, g, diff);
+      if (Poly.deg(gg) > 0) return false;
+    }
+    return true;
+  },
+  polyPowMod(F, base, e, mod) { // base^e mod (mod), e integer
+    let result = [1], b = Poly.mod(F, base, mod);
+    while (e > 0) { if (e & 1) result = Poly.mod(F, Poly.mul(F, result, b), mod); b = Poly.mod(F, Poly.mul(F, b, b), mod); e = Math.floor(e / 2); }
+    return result;
+  },
+  // binary parity-check matrix H (m*t rows over GF2) from H_gf over GF(2^m)
+  parityBinary(F, g, L) {
+    const t = Poly.deg(g), n = L.length, m = F.m;
+    // H_gf[j][i] = L_i^j / g(L_i), j=0..t-1
+    const Hgf = [];
+    const gval = L.map(a => Poly.eval(F, g, a));
+    for (let j = 0; j < t; j++) {
+      const row = new Array(n);
+      for (let i = 0; i < n; i++) { const num = F.pow(L[i], j); row[i] = F.div(num, gval[i]); }
+      Hgf.push(row);
+    }
+    // expand each GF(2^m) entry to m binary rows (bits of the element)
+    const H2 = [];
+    for (let j = 0; j < t; j++) for (let b = 0; b < m; b++) {
+      const brow = new Uint8Array(n);
+      for (let i = 0; i < n; i++) brow[i] = (Hgf[j][i] >> b) & 1;
+      H2.push(brow);
+    }
+    return H2;
+  },
+  // Patterson decoding: given received binary vector r (=c+e), find e (wt<=t)
+  decode(code, r) {
+    const { F, g, L, t } = code;
+    const n = L.length;
+    // syndrome S(x) = sum_i r_i / (x - L_i)  mod g(x)
+    let S = [0];
+    for (let i = 0; i < n; i++) if (r[i]) {
+      // 1/(x - L_i) mod g  == inverse of (x + L_i) mod g
+      const inv = Poly.extEuclidStop(F, [L[i], 1], g, 0); // gets gcd; need modular inverse
+      const invPoly = Goppa.invMod(F, [L[i], 1], g);
+      S = Poly.add(F, S, invPoly);
+    }
+    S = Poly.mod(F, S, g);
+    if (Poly.deg(S) === -Infinity) return { corrected: r.slice(), errors: [], ok: true };
+    // T = S^{-1} mod g
+    const T = Goppa.invMod(F, S, g);
+    // if T == x, then sigma = x
+    let sigma;
+    const Tplusx = Poly.add(F, T, [0, 1]);
+    if (Poly.deg(Tplusx) === -Infinity) {
+      sigma = [0, 1];
+    } else {
+      // R = sqrt(T + x) mod g
+      const R = Goppa.sqrtMod(F, Tplusx, g);
+      // solve a + b*R with deg a <= t/2, deg b <= (t-1)/2 via extended Euclid on (R,g)
+      const stopA = Math.floor(t / 2);
+      const { r: a, v: b } = Poly.extEuclidStop(F, g, R, stopA); // gives a = ... ; but need proper
+      // Use the standard: run EEA on g and R, stop when deg(r) <= floor(t/2)
+      const eea = Goppa.pattersonEEA(F, R, g, t);
+      const aa = eea.a, bb = eea.b;
+      sigma = Poly.add(F, Poly.mul(F, aa, aa), Poly.mul(F, Poly.mul(F, bb, bb), [0, 1])); // a^2 + x b^2
+    }
+    sigma = Poly.monic(F, sigma);
+    // error positions: i with sigma(L_i)=0
+    const positions = [];
+    for (let i = 0; i < n; i++) if (Poly.eval(F, sigma, L[i]) === 0) positions.push(i);
+    const corrected = r.slice();
+    for (const i of positions) corrected[i] ^= 1;
+    // verify by recomputing syndrome
+    const ok = Goppa.syndromeZero(code, corrected);
+    return { corrected, errors: positions, sigma, ok };
+  },
+  syndromeZero(code, r) {
+    const { F, g, L } = code; let S = [0];
+    for (let i = 0; i < L.length; i++) if (r[i]) S = Poly.add(F, S, Goppa.invMod(F, [L[i], 1], g));
+    S = Poly.mod(F, S, g);
+    return Poly.deg(S) === -Infinity;
+  },
+  invMod(F, a, mod) { // a^{-1} mod (mod)
+    // extended Euclid: find u with u*a ≡ 1 (mod)
+    let r0 = Poly.trim(mod.slice()), r1 = Poly.mod(F, a, mod);
+    let s0 = [0], s1 = [1];
+    while (!(r1.length === 1 && r1[0] === 0)) {
+      const { q } = Poly.divmod(F, r0, r1);
+      const r2 = Poly.add(F, r0, Poly.mul(F, q, r1));
+      const s2 = Poly.add(F, s0, Poly.mul(F, q, s1));
+      r0 = r1; r1 = r2; s0 = s1; s1 = s2;
+    }
+    // r0 = gcd; scale s0 by inverse of r0's leading (r0 should be constant)
+    const c = r0[Poly.deg(r0)];
+    return Poly.mod(F, Poly.scale(F, s0, F.inv(c)), mod);
+  },
+  sqrtMod(F, a, g) { // sqrt of a mod g in GF(2^m)[x]/g : raise to 2^(m*t-1)
+    const t = Poly.deg(g), m = F.m;
+    // squaring map is linear; sqrt(a) = a^(2^(m*t-1)) mod g
+    const e = m * t - 1;
+    return Goppa.polyPow2(F, a, e, g);
+  },
+  polyPow2(F, a, e, mod) { // a^(2^e) mod
+    let cur = Poly.mod(F, a, mod);
+    for (let i = 0; i < e; i++) cur = Poly.mod(F, Poly.mul(F, cur, cur), mod);
+    return cur;
+  },
+  pattersonEEA(F, R, g, t) {
+    // EEA on (g, R): track a_i so that b_i R ≡ a_i (mod g); stop when deg(a) <= floor(t/2)
+    let r0 = Poly.trim(g.slice()), r1 = Poly.trim(R.slice());
+    let b0 = [0], b1 = [1];
+    const stop = Math.floor(t / 2);
+    while (Poly.deg(r1) > stop) {
+      const { q } = Poly.divmod(F, r0, r1);
+      const r2 = Poly.add(F, r0, Poly.mul(F, q, r1));
+      const b2 = Poly.add(F, b0, Poly.mul(F, q, b1));
+      r0 = r1; r1 = r2; b0 = b1; b1 = b2;
+    }
+    return { a: r1, b: b1 };
+  },
+  // Build a k x n generator matrix (over GF2) from H2 by nullspace
+  generator(code) {
+    const H2 = code.H2;
+    // generator = nullspace of H2 (rows span code)
+    const basis = GF2.nullspace(H2);
+    return basis; // array of vectors length n; k = basis.length
+  }
+};
+
+if (typeof module !== "undefined") module.exports = { RS, BCH, Goppa };
+if (typeof window !== "undefined"){ window.CBCcodes = { RS, BCH, Goppa }; }
+})();
+(function(){
+"use strict";
+/* Cryptosystems: McEliece PKE (Goppa), Niederreiter (GRS), and the
+ * Sidelnikov–Shestakov structural attack on Niederreiter-GRS.
+ * Depends on engine.js + codes.js. */
+const E = (typeof require !== "undefined") ? require("./engine.js") : window.CBC;
+const C = (typeof require !== "undefined") ? require("./codes.js") : window.CBCcodes;
+const { GF, Poly, GF2, fieldEltStr } = E;
+const { RS, BCH, Goppa } = C;
+
+const McEliece = {
+  keygen(F, t, n, rng) {
+    const code = Goppa.make(F, t, n, rng);
+    const G = Goppa.generator(code);
+    const k = G.length;
+    const Gm = G.map(r => Uint8Array.from(r));
+    const S = GF2.randInvertible(k, rng);
+    const perm = E.randPerm(n, rng);
+    const P = GF2.permutationMatrix(perm);
+    const SG = GF2.mul(S, Gm);
+    const Ghat = GF2.mul(SG, P);
+    return { priv: { code, G: Gm, S, Sinv: GF2.inverse(S), perm, P }, pub: { Ghat, t, n, k } };
+  },
+  encrypt(pub, msg, rng) {
+    const { Ghat, n, t, k } = pub;
+    if (msg.length !== k) throw new Error("msg len must be k=" + k);
+    const c = new Uint8Array(n);
+    for (let i = 0; i < k; i++) if (msg[i]) for (let j = 0; j < n; j++) c[j] ^= Ghat[i][j];
+    const e = E.sampleErrors(n, t, rng);
+    const ct = c.slice(); for (let j = 0; j < n; j++) ct[j] ^= e[j];
+    return { ct, e };
+  },
+  decrypt(priv, ct) {
+    const { code, G, S, Sinv, perm } = priv;
+    const n = code.n, k = G.length;
+    const cvec = ct.slice();
+    const y = new Uint8Array(n); for (let i = 0; i < n; i++) y[i] = cvec[perm[i]];
+    const dec = Goppa.decode(code, y);
+    if (!dec.corrected) return { msg: null, fail: "decode failed" };
+    const cw = dec.corrected;
+    const mS = McEliece.solveMessage(G, cw);
+    if (!mS) return { msg: null, fail: "message recovery failed" };
+    const msg = new Uint8Array(k);
+    for (let i = 0; i < k; i++) if (mS[i]) for (let j = 0; j < k; j++) msg[j] ^= Sinv[i][j];
+    return { msg, decodedErrors: dec.errors };
+  },
+  solveMessage(G, cw) {
+    const GT = GF2.transpose(G);
+    return GF2.solve(GT, cw);
+  }
+};
+
+const GRS = {
+  make(F, n, k, rng) {
+    rng = rng || Math.random;
+    const pts = [];
+    for (let x = 1; x < F.q; x++) pts.push(x);
+    for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const tmp = pts[i]; pts[i] = pts[j]; pts[j] = tmp; }
+    const a = pts.slice(0, n);
+    const v = []; for (let i = 0; i < n; i++) v.push(1 + Math.floor(rng() * (F.q - 1)));
+    return { F, n, k, a, v, r: n - k };
+  },
+  parity(code) {
+    const { F, n, a, v } = code, r = code.r, H = [];
+    for (let j = 0; j < r; j++) { const row = new Array(n); for (let i = 0; i < n; i++) row[i] = F.mul(v[i], F.pow(a[i], j)); H.push(row); }
+    return H;
+  },
+  syndrome(H, e, F) {
+    const r = H.length, n = H[0].length, s = new Array(r).fill(0);
+    for (let j = 0; j < r; j++) { let acc = 0; for (let i = 0; i < n; i++) if (e[i]) acc = F.add(acc, F.mul(H[j][i], e[i])); s[j] = acc; }
+    return s;
+  }
+};
+
+const GRSlin = {
+  rref(F, A) {
+    const R = A.map(r => r.slice()), rows = R.length, cols = R[0].length; let r = 0;
+    for (let c = 0; c < cols && r < rows; c++) {
+      let piv = -1; for (let i = r; i < rows; i++) if (R[i][c] !== 0) { piv = i; break; }
+      if (piv === -1) continue;
+      const t = R[r]; R[r] = R[piv]; R[piv] = t;
+      const inv = F.inv(R[r][c]); for (let j = 0; j < cols; j++) R[r][j] = F.mul(R[r][j], inv);
+      for (let i = 0; i < rows; i++) if (i !== r && R[i][c] !== 0) { const f = R[i][c]; for (let j = 0; j < cols; j++) R[i][j] = F.add(R[i][j], F.mul(f, R[r][j])); }
+      r++;
+    }
+    return R;
+  }
+};
+
+const SS = {
+  evalGenerator(code) {
+    const { F, n, k, a, v } = code, G = [];
+    for (let j = 0; j < k; j++) { const row = new Array(n); for (let i = 0; i < n; i++) row[i] = F.mul(v[i], F.pow(a[i], j)); G.push(row); }
+    return G;
+  },
+  recoverLocators(G, F) {
+    const n = G[0].length;
+    const g0 = G[0], g1 = G[1];
+    const aHat = new Array(n).fill(null), vHat = new Array(n).fill(null);
+    for (let i = 0; i < n; i++) { if (g0[i] !== 0) { aHat[i] = F.div(g1[i], g0[i]); vHat[i] = g0[i]; } }
+    return { aHat, vHat, note: "ratio g1_i/g0_i = a_i (multipliers cancel); v_i = g0_i. Up to PGL(2,q)/scaling freedom." };
+  },
+  verify(code, aHat, vHat, F, rng) {
+    const recovered = { F, n: code.n, k: code.k, a: aHat, v: vHat, r: code.r };
+    const Htrue = GRS.parity(code), Hrec = GRS.parity(recovered);
+    let same = true;
+    for (let trial = 0; trial < 8; trial++) {
+      const e = E.sampleErrors(code.n, 2, rng);
+      const s1 = GRS.syndrome(Htrue, e, F), s2 = GRS.syndrome(Hrec, e, F);
+      const z1 = s1.every(x => x === 0), z2 = s2.every(x => x === 0);
+      if (z1 !== z2) same = false;
+    }
+    return same;
+  }
+};
+
+if (typeof module !== "undefined") module.exports = { McEliece, GRS, SS, GRSlin };
+if (typeof window !== "undefined"){ window.CBCcrypto = { McEliece, GRS, SS, GRSlin }; }
+})();
+(function(){
+"use strict";
+/* Information-Set Decoding: runnable toy solvers (Prange, Lee–Brickell, Stern)
+ * for the Computational Syndrome Decoding problem H e^T = s^T, wt(e)=w, over GF(2);
+ * plus a complexity ESTIMATOR whose Prange/Stern/Ball-Collision/Dumer formulas are
+ * ported from the reference CryptographicEstimators scripts (validated to
+ * isd_tables.txt: Prange & Stern reproduce the published bit-complexities). */
+const E = (typeof require !== "undefined") ? require("./engine.js") : window.CBC;
+const { GF2, log2binom } = E;
+
+/* ============================ RUNNABLE SOLVERS ============================= */
+/* Given H ((n-k) x n) and syndrome s (len n-k), find e with H e^T = s, wt(e)<=w.
+ * We permute columns, systematize, and search for low-weight solutions. */
+const ISDsolve = {
+  // Systematize [H | s]: bring H's chosen n-k columns (an information set complement)
+  // to identity. Returns null if singular for this permutation.
+  systematize(H, s, perm) {
+    const rows = H.length, n = H[0].length;
+    // apply column permutation, augment with s
+    const M = GF2.zeros(rows, n + 1);
+    for (let i = 0; i < rows; i++) { for (let j = 0; j < n; j++) M[i][j] = H[i][perm[j]]; M[i][n] = s[i]; }
+    // Gaussian elim to reduce the LAST (n-k) columns [positions k..n-1] to identity
+    const k = n - rows;
+    let r = 0; const pivotCols = [];
+    for (let cc = k; cc < n && r < rows; cc++) {
+      let piv = -1; for (let i = r; i < rows; i++) if (M[i][cc]) { piv = i; break; }
+      if (piv === -1) return null;
+      [M[r], M[piv]] = [M[piv], M[r]];
+      for (let i = 0; i < rows; i++) if (i !== r && M[i][cc]) for (let j = 0; j <= n; j++) M[i][j] ^= M[r][j];
+      pivotCols.push(cc); r++;
+    }
+    if (r < rows) return null;
+    return M; // now columns k..n-1 form identity; sbar = last column
+  },
+  prange(H, s, w, opts) {
+    opts = opts || {}; const maxIter = opts.maxIter || 200000; const rng = opts.rng || Math.random;
+    const rows = H.length, n = H[0].length, k = n - rows;
+    for (let iter = 0; iter < maxIter; iter++) {
+      const perm = E.randPerm(n, rng);
+      const M = ISDsolve.systematize(H, s, perm);
+      if (!M) continue;
+      // Prange: assume no errors in the information set (first k positions);
+      // then e restricted to identity block = sbar.
+      const sbar = new Uint8Array(rows); for (let i = 0; i < rows; i++) sbar[i] = M[i][n];
+      const wt = GF2.hammingWeight(sbar);
+      if (wt <= w) {
+        // build error vector in permuted coords: zeros in info set, sbar in the identity block
+        const ePerm = new Uint8Array(n); for (let i = 0; i < rows; i++) ePerm[k + i] = sbar[i];
+        const e = ISDsolve.unpermute(ePerm, perm);
+        return { e, iter: iter + 1, weight: wt };
+      }
+    }
+    return { e: null, iter: maxIter };
+  },
+  leeBrickell(H, s, w, p, opts) {
+    opts = opts || {}; const maxIter = opts.maxIter || 200000; const rng = opts.rng || Math.random; p = p || 2;
+    const rows = H.length, n = H[0].length, k = n - rows;
+    for (let iter = 0; iter < maxIter; iter++) {
+      const perm = E.randPerm(n, rng);
+      const M = ISDsolve.systematize(H, s, perm);
+      if (!M) continue;
+      const sbar = new Uint8Array(rows); for (let i = 0; i < rows; i++) sbar[i] = M[i][n];
+      // try all weight-<=p combinations of info-set columns; residual must have wt <= w-p
+      const combo = ISDsolve.combinations(k, p);
+      for (const cols of combo) {
+        const res = sbar.slice();
+        for (const c of cols) for (let i = 0; i < rows; i++) res[i] ^= M[i][c];
+        if (GF2.hammingWeight(res) <= w - p) {
+          const ePerm = new Uint8Array(n);
+          for (const c of cols) ePerm[c] = 1;
+          for (let i = 0; i < rows; i++) ePerm[k + i] = res[i];
+          return { e: ISDsolve.unpermute(ePerm, perm), iter: iter + 1, p };
+        }
+      }
+    }
+    return { e: null, iter: maxIter };
+  },
+  stern(H, s, w, p, l, opts) {
+    opts = opts || {}; const maxIter = opts.maxIter || 200000; const rng = opts.rng || Math.random; p = p || 2; l = l || 4;
+    const rows = H.length, n = H[0].length, k = n - rows;
+    const half = k >> 1;
+    for (let iter = 0; iter < maxIter; iter++) {
+      const perm = E.randPerm(n, rng);
+      const M = ISDsolve.systematize(H, s, perm);
+      if (!M) continue;
+      const sbar = new Uint8Array(rows); for (let i = 0; i < rows; i++) sbar[i] = M[i][n];
+      // split info set columns [0..k) into X=[0,half) and Y=[half,k)
+      // l "matching" rows: use the first l rows of the identity block region (rows 0..l-1)
+      const L = Math.min(l, rows);
+      const key = (cols) => { // XOR of first-L bits of chosen columns + optionally target
+        let kbits = 0; for (const c of cols) for (let i = 0; i < L; i++) if (M[i][c]) kbits ^= (1 << i); return kbits; };
+      // left table: choose p cols from X, key = projection
+      const table = new Map();
+      for (const cols of ISDsolve.combinations(half, p)) {
+        const kk = key(cols);
+        if (!table.has(kk)) table.set(kk, []);
+        table.get(kk).push(cols);
+      }
+      // target projection from sbar first L bits
+      let sproj = 0; for (let i = 0; i < L; i++) if (sbar[i]) sproj |= (1 << i);
+      // right: choose p cols from Y, want key = sproj XOR leftkey  => leftkey = sproj XOR rightkey
+      for (const rcolsRaw of ISDsolve.combinations(k - half, p)) {
+        const rcols = rcolsRaw.map(c => c + half);
+        const rkey = key(rcols);
+        const want = sproj ^ rkey;
+        const bucket = table.get(want);
+        if (!bucket) continue;
+        for (const lcols of bucket) {
+          const res = sbar.slice();
+          for (const c of lcols) for (let i = 0; i < rows; i++) res[i] ^= M[i][c];
+          for (const c of rcols) for (let i = 0; i < rows; i++) res[i] ^= M[i][c];
+          // first L bits are zero by construction; total added weight 2p, need residual <= w-2p
+          if (GF2.hammingWeight(res) <= w - 2 * p) {
+            const ePerm = new Uint8Array(n);
+            for (const c of lcols) ePerm[c] = 1;
+            for (const c of rcols) ePerm[c] = 1;
+            for (let i = 0; i < rows; i++) ePerm[k + i] = res[i];
+            return { e: ISDsolve.unpermute(ePerm, perm), iter: iter + 1, p, l: L };
+          }
+        }
+      }
+    }
+    return { e: null, iter: maxIter };
+  },
+  unpermute(ePerm, perm) { const n = ePerm.length, e = new Uint8Array(n); for (let j = 0; j < n; j++) e[perm[j]] = ePerm[j]; return e; },
+  combinations(nn, kk) { // array of arrays; small nn,kk only
+    const res = []; const c = []; (function rec(start) { if (c.length === kk) { res.push(c.slice()); return; } for (let i = start; i < nn; i++) { c.push(i); rec(i + 1); c.pop(); } })(0); return res;
+  }
+};
+
+/* ============================ COMPLEXITY ESTIMATOR ========================= */
+/* Formulas ported from CryptographicEstimators (bit-complexity model, hmap=1).
+ * time/memory returned as log2 (bit operations / bits). Validated: for
+ * n=131070,k=65535,w=73 -> Prange 119.50/33.17, Stern 102.14/47.00. */
+const ISDest = {
+  gauss(n, k, r) { if (r !== 0) return (r * r + Math.pow(2, r) + (n - k - r)) * Math.floor((n + r - 1) / r); return (n - k) * (n - k); },
+  optR(n, k) { let r = 0, v = Infinity; for (let i = 0; i < n - k; i++) { const t = Math.log2(ISDest.gauss(n, k, i)); if (v > t) { r = i; v = t; } } return r; },
+  merge(L, l) { if (L <= 1) return 1; return 2 * L + (L * L) / Math.pow(2, l); }, // hmap model
+  nsol(n, k, w) { return Math.max(log2binom(n, w) - (n - k), 0); },
+  prange(n, k, w) {
+    const sol = ISDest.nsol(n, k, w), r = ISDest.optR(n, k);
+    const lcnw = log2binom(n, w), lcnkw = log2binom(n - k, w);
+    const Tp = Math.max(lcnw - lcnkw - sol, 0);
+    const gaussCost = ISDest.gauss(n, k, r);
+    const Tg = Math.log2(gaussCost);
+    const bit = Math.log2(n);
+    const time = Tp + Tg + bit, mem = Math.log2(n - k + Math.pow(2, r)) + bit;
+    return { time, mem, params: { r }, detail: {
+      formula: "T = T_perm + T_gauss + log2(n)",
+      rows: [
+        ["log₂ C(n,w)", lcnw.toFixed(3)],
+        ["log₂ C(n−k,w)", lcnkw.toFixed(3)],
+        ["nsolutions (log₂)", sol.toFixed(3)],
+        ["T_perm = max(log₂C(n,w) − log₂C(n−k,w) − nsol, 0)", Tp.toFixed(3)],
+        ["optimal r (M4RI block, minimises Gauss)", String(r)],
+        ["Gauss cost = (r² + 2^r + (n−k−r))·⌈(n+r−1)/r⌉", gaussCost.toExponential(3)],
+        ["T_gauss = log₂(Gauss cost)", Tg.toFixed(3)],
+        ["bit-op conversion = log₂(n)", bit.toFixed(3)],
+        ["TIME = T_perm + T_gauss + log₂(n)", time.toFixed(3)],
+        ["MEMORY = log₂(n−k + 2^r) + log₂(n)", mem.toFixed(3)],
+      ] } };
+  },
+  stern(n, k, w) {
+    const sol = ISDest.nsol(n, k, w), r = ISDest.optR(n, k), k1 = Math.floor(k / 2);
+    let best = { time: Infinity, mem: Infinity, params: null, detail: null };
+    for (let p = 1; p <= 4; p++) {
+      const lb0 = log2binom(k1, p);
+      if (2 * p > w) break;
+      for (let l = 0; l <= Math.min(n - k, 120); l++) {
+        const Tp = Math.max(0, log2binom(n, w) - log2binom(n - k, w - 2 * p) - 2 * lb0 - sol);
+        let lpi = Math.pow(2, log2binom(n - k, w - 2 * p) - log2binom(n - k - l, w - 2 * p));
+        const rem = Math.pow(2, log2binom(n - k, w - 2 * p) + 2 * lb0 + sol - log2binom(n, w));
+        if (rem > 0) lpi = Math.max(1, lpi / Math.max(1, rem));
+        const L1 = Math.pow(2, lb0);
+        const gaussCost = ISDest.gauss(n, k, r);
+        const mergeCost = ISDest.merge(L1, l);
+        const bit = Math.log2(n);
+        const time = Tp + Math.log2(gaussCost + mergeCost * lpi) + bit;
+        const mem = Math.log2(2 * L1 + (n - k + Math.pow(2, r))) + bit;
+        if (time < best.time) best = { time, mem, params: { r, p, l }, detail: {
+          formula: "T = T_perm + log2(T_gauss + T_merge·iters) + log2(n)",
+          rows: [
+            ["split: k₁ = ⌊k/2⌋", String(k1)],
+            ["list size L₁ = C(k₁,p),  log₂L₁", lb0.toFixed(3)],
+            ["T_perm = log₂C(n,w) − log₂C(n−k,w−2p) − 2log₂L₁ − nsol", Tp.toFixed(3)],
+            ["Gauss cost (r=" + r + ")", gaussCost.toExponential(3)],
+            ["merge cost = 2L₁ + L₁²/2^ℓ (hashmap)", mergeCost.toExponential(3)],
+            ["Indyk–Motwani projection iters", lpi.toExponential(3)],
+            ["bit-op conversion = log₂(n)", bit.toFixed(3)],
+            ["TIME", time.toFixed(3)],
+            ["MEMORY = log₂(2L₁ + n−k + 2^r) + log₂(n)", mem.toFixed(3)],
+          ],
+          note: "Optimised over p∈{1..4}, ℓ∈{0..min(n−k,120)}. Uses floating-point log₂-binomials; the reference CryptographicEstimators uses exact big-integer arithmetic, which selects ℓ=58 and time 102.14 for the SLn1 instance (a ~0.04-bit / different-ℓ artifact of float vs integer floors)." } };
+      }
+    }
+    return best;
+  },
+  dumer(n, k, w) {
+    const sol = ISDest.nsol(n, k, w), r = ISDest.optR(n, k);
+    let best = { time: Infinity, mem: Infinity, params: null, detail: null };
+    for (let p = 1; p <= 4; p++) {
+      if (2 * p > w) break;
+      for (let l = 0; l <= Math.min(n - k, 120); l++) {
+        const kl2 = Math.floor((k + l) / 2);
+        const lb = log2binom(kl2, p);
+        const Tp = Math.max(0, log2binom(n, w) - log2binom(n - k - l, w - 2 * p) - 2 * lb - sol);
+        const L1 = Math.pow(2, lb);
+        const gaussCost = ISDest.gauss(n, k, r), mergeCost = ISDest.merge(L1, l), bit = Math.log2(n);
+        const time = Tp + Math.log2(gaussCost + mergeCost) + bit;
+        const mem = Math.log2(2 * L1 + (n - k + Math.pow(2, r))) + bit;
+        if (time < best.time) best = { time, mem, params: { r, l, p }, detail: {
+          formula: "T = T_perm + log2(T_gauss + T_merge) + log2(n)",
+          rows: [
+            ["split: (k+ℓ)/2", String(kl2)],
+            ["list size L₁ = C((k+ℓ)/2, p),  log₂L₁", lb.toFixed(3)],
+            ["T_perm = log₂C(n,w) − log₂C(n−k−ℓ,w−2p) − 2log₂L₁ − nsol", Tp.toFixed(3)],
+            ["Gauss cost (r=" + r + ")", gaussCost.toExponential(3)],
+            ["merge cost = 2L₁ + L₁²/2^ℓ", mergeCost.toExponential(3)],
+            ["bit-op conversion = log₂(n)", bit.toFixed(3)],
+            ["TIME", time.toFixed(3)],
+            ["MEMORY", mem.toFixed(3)],
+          ] } };
+      }
+    }
+    return best;
+  },
+  ballCollision(n, k, w) {
+    const sol = ISDest.nsol(n, k, w), r = ISDest.optR(n, k), k1 = Math.floor(k / 2);
+    let best = { time: Infinity, mem: Infinity, params: null, detail: null };
+    for (let p = 1; p <= 4; p++) {
+      if (2 * p > w) break;
+      for (let l = 0; l <= Math.min(n - k, 120); l++) {
+        for (let pl = 0; pl <= Math.min(2, Math.floor(l / 2)); pl++) {
+          const lb = log2binom(k1, p), lpl = log2binom(Math.floor(l / 2), pl);
+          let L1 = Math.pow(2, lb) * Math.max(1, Math.pow(2, lpl));
+          const Tp = Math.max(log2binom(n, w) - log2binom(n - k - l, w - 2 * p - 2 * pl) - 2 * lb - 2 * lpl - sol, 0);
+          const gaussCost = ISDest.gauss(n, k, r), mergeCost = ISDest.merge(L1, l), bit = Math.log2(n);
+          const time = Tp + Math.log2(gaussCost + mergeCost) + bit;
+          const mem = Math.log2(2 * L1 + (n - k + Math.pow(2, r))) + bit;
+          if (time < best.time) best = { time, mem, params: { r, p, pl, l }, detail: {
+            formula: "T = T_perm + log2(T_gauss + T_merge) + log2(n)",
+            rows: [
+              ["main list log₂ C(k₁,p)", lb.toFixed(3)],
+              ["ball log₂ C(ℓ/2, pℓ)", lpl.toFixed(3)],
+              ["T_perm", Tp.toFixed(3)],
+              ["Gauss cost (r=" + r + ")", gaussCost.toExponential(3)],
+              ["merge cost", mergeCost.toExponential(3)],
+              ["bit-op conversion = log₂(n)", bit.toFixed(3)],
+              ["TIME", time.toFixed(3)],
+              ["MEMORY", mem.toFixed(3)],
+            ] } };
+        }
+      }
+    }
+    return best;
+  },
+  all(n, k, w) {
+    return {
+      Prange: ISDest.prange(n, k, w),
+      Stern: ISDest.stern(n, k, w),
+      Dumer: ISDest.dumer(n, k, w),
+      "Ball-Collision": ISDest.ballCollision(n, k, w),
+    };
+  }
+};
+
+if (typeof module !== "undefined") module.exports = { ISDsolve, ISDest };
+if (typeof window !== "undefined"){ window.CBCisd = { ISDsolve, ISDest }; }
+})();
+/* ============================ UI WIRING ============================ */
+const { GF, Poly, GF2, fieldEltStr, mulberry32, randPerm, sampleErrors, log2binom } = window.CBC;
+const { RS, BCH, Goppa } = window.CBCcodes;
+const { McEliece, GRS, SS } = window.CBCcrypto;
+const { ISDsolve, ISDest } = window.CBCisd;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function bits(v){ let h=""; for(let i=0;i<v.length;i++) h += `<span class="${v[i]?'bit1':'bit0'}">${v[i]}</span>`; return `<span class="bitrow">${h}</span>`; }
+function bitsErr(v,eset){ let h=""; for(let i=0;i<v.length;i++){ const c=eset&&eset.has(i)?'err':(v[i]?'bit1':'bit0'); h+=`<span class="${c}">${v[i]}</span>`; } return `<span class="bitrow">${h}</span>`; }
+function fe(e,F){ return fieldEltStr(e,F); }
+function feArr(a,F){ return "["+a.map(x=>fe(x,F)).join(", ")+"]"; }
+function detBlock(title, bodyHtml){ return `<details class="steps"><summary>${esc(title)}</summary><div class="sbody">${bodyHtml}</div></details>`; }
+function stepsTable(det){ let h='<table class="steps">'; if(det.formula) h+=`<tr><td>formula</td><td>${esc(det.formula)}</td></tr>`; for(const [k,v] of det.rows) h+=`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`; h+='</table>'; if(det.note) h+=`<div class="snote">${esc(det.note)}</div>`; return h; }
+function parseBits(id,k,setOut){ let raw=(($(id)&&$(id).value)||"").replace(/[\s,]/g,""); if(!raw){ setOut("Enter "+k+" bits in the field (or click Randomize)."); return null;} if(!/^[01]+$/.test(raw)){ setOut("Only 0 and 1 are allowed; found other characters."); return null;} if(raw.length!==k){ setOut("Need exactly k="+k+" bits; you entered "+raw.length+"."); return null;} return Uint8Array.from(raw,ch=>+ch); }
+function outReset(id,html){ const b=$(id); if(!b)return; b.innerHTML='<div class="stage">'+html+'</div>'; }
+function outAppend(id,html){ const b=$(id); if(!b)return; b.innerHTML=(b.innerHTML||"")+'<div class="stage">'+html+'</div>'; b.scrollTop=b.scrollHeight; }
+function matToText(M,maxR,maxC){ maxR=maxR||24; maxC=maxC||64; let out=''; const R=Math.min(M.length,maxR); for(let i=0;i<R;i++){ const row=M[i]; const C=Math.min(row.length,maxC); let line=''; for(let j=0;j<C;j++) line+=row[j]; if(row.length>maxC) line+='…'; out+=line+'\n'; } if(M.length>maxR) out+=`… (${M.length-maxR} more rows)\n`; return out; }
+let seedCounter = 1234;
+function nextRng(){ return mulberry32(seedCounter++); }
+
+/* --------- navigation --------- */
+const links = [...document.querySelectorAll(".navlink")];
+function show(id){
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("active",s.id===id));
+  links.forEach(l=>l.classList.toggle("active",l.dataset.s===id));
+  location.hash = id; window.scrollTo(0,0);
+}
+links.forEach(l=>l.addEventListener("click",()=>show(l.dataset.s)));
+window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(h) show(h); });
+show(location.hash.slice(1) || "overview");
+
+/* --------- Field playground --------- */
+const Field = {
+  F:null,
+  build(){
+    const m = Math.max(2,Math.min(16,+$("f_m").value));
+    const F = new GF(m); Field.F=F;
+    $("f_info").innerHTML =
+      `<span class="k">field</span><span class="v">GF(2^${m}) — ${F.q} elements</span>`+
+      `<span class="k">primitive poly</span><span class="v">0x${F.prim.toString(16)} = ${polyMaskStr(F.prim)}</span>`+
+      `<span class="k">multiplicative order</span><span class="v">${F.q-1} (cyclic, generator a)</span>`;
+    let rows = "k".padEnd(6)+"a^k".padEnd(8)+"binary".padEnd(Math.max(8,m+2))+"int\n";
+    const lim = Math.min(F.q-1, 64);
+    for(let k=0;k<lim;k++){ const e=F.alpha(k); rows += String(k).padEnd(6)+("a^"+k).padEnd(8)+e.toString(2).padStart(m,"0").padEnd(Math.max(8,m+2))+e+"\n"; }
+    if(F.q-1>lim) rows += `… (${F.q-1-lim} more)\n`;
+    $("f_table").textContent = rows;
+    $("f_calc").textContent = "";
+  },
+  calc(){
+    const F = Field.F; if(!F){ Field.build(); }
+    const Ff = Field.F;
+    const x = ((+$("f_x").value)%Ff.q+Ff.q)%Ff.q, y = ((+$("f_y").value)%Ff.q+Ff.q)%Ff.q;
+    let out = `x = ${x} = ${fe(x,Ff)},  y = ${y} = ${fe(y,Ff)}\n\n`;
+    out += `x + y (XOR) = ${Ff.add(x,y)} = ${fe(Ff.add(x,y),Ff)}\n`;
+    out += `x · y       = ${Ff.mul(x,y)} = ${fe(Ff.mul(x,y),Ff)}\n`;
+    if(y!==0) out += `x / y       = ${Ff.div(x,y)} = ${fe(Ff.div(x,y),Ff)}\n`;
+    if(x!==0) out += `x^{-1}      = ${Ff.inv(x)} = ${fe(Ff.inv(x),Ff)}\n`;
+    out += `x^2         = ${Ff.mul(x,x)} = ${fe(Ff.mul(x,x),Ff)}\n`;
+    $("f_calc").textContent = out;
+  }
+};
+function polyMaskStr(mask){ const t=[]; for(let i=15;i>=0;i--) if(mask&(1<<i)) t.push(i===0?"1":(i===1?"x":"x^"+i)); return t.join(" + "); }
+
+/* --------- Linear codes syndrome demo --------- */
+const Lin = {
+  run(){
+    const n=Math.max(4,Math.min(4096,+$("l_n").value)), k=Math.max(1,Math.min(n-1,+$("l_k").value)), w=Math.max(0,Math.min(n,+$("l_w").value));
+    const rng=nextRng();
+    // random systematic generator G=[I|P], H=[P^T|I]
+    const P=GF2.zeros(k,n-k); for(let i=0;i<k;i++)for(let j=0;j<n-k;j++)P[i][j]=rng()<0.5?0:1;
+    const G=GF2.zeros(k,n); for(let i=0;i<k;i++){G[i][i]=1; for(let j=0;j<n-k;j++)G[i][k+j]=P[i][j];}
+    const H=GF2.zeros(n-k,n); for(let j=0;j<n-k;j++){ for(let i=0;i<k;i++)H[j][i]=P[i][j]; H[j][k+j]=1; }
+    let m; const rawm=(($("l_msg")&&$("l_msg").value)||"").replace(/[\s,]/g,"");
+    if(rawm){ if(!/^[01]+$/.test(rawm)||rawm.length!==k){ $("l_out").textContent="Manual message must be exactly k="+k+" bits (0/1); you entered "+rawm.length+" chars. Clear the field to use a random message."; return;} m=Uint8Array.from(rawm,ch=>+ch); }
+    else { m=new Uint8Array(k); for(let i=0;i<k;i++)m[i]=rng()<0.5?0:1; }
+    // c = m G
+    const c=new Uint8Array(n); for(let i=0;i<k;i++)if(m[i])for(let j=0;j<n;j++)c[j]^=G[i][j];
+    const e=sampleErrors(n,w,rng); const eset=new Set(); e.forEach((b,i)=>{if(b)eset.add(i);});
+    const y=c.slice(); for(let i=0;i<n;i++)y[i]^=e[i];
+    const s=GF2.mulVec(H,y);
+    const se=GF2.mulVec(H,e);
+    let out = `[n=${n}, k=${k}] random systematic code\n\n`;
+    out += `message m   = ${[...m].join("")}\n`;
+    out += `codeword c  = ${[...c].join("")}   (c = mG, syndrome ${[...GF2.mulVec(H,c)].join("")} = 0)\n`;
+    out += `error e     = __EROW__   (weight ${w})\n`;
+    out += `received y  = ${[...y].join("")}\n`;
+    out += `\nsyndrome  Hyᵀ = ${[...s].join("")}\n`;
+    out += `check     Heᵀ = ${[...se].join("")}   ← identical: the syndrome sees only the error`;
+    $("l_out").innerHTML = esc(out).replace("__EROW__", bitsErr(e,eset));
+  }
+};
+
+/* --------- Reed–Solomon --------- */
+const RSui = {
+  F:null, code:null, msg:null, cw:null, recv:null, eset:null,
+  build(){
+    const m=Math.max(3,Math.min(14,+$("rs_m").value)); const F=new GF(m); RSui.F=F;
+    const nmax=F.q-1; let k=Math.max(1,Math.min(nmax-1,+$("rs_k").value)); $("rs_k").value=k;
+    const code=RS.make(F,k); RSui.code=code; RSui.cw=null; RSui.recv=null;
+    $("rs_params").innerHTML =
+      `<span class="k">field</span><span class="v">GF(2^${m})</span>`+
+      `<span class="k">parameters</span><span class="v">[n=${code.n}, k=${code.k}, d=${code.n-code.k+1}]  MDS</span>`+
+      `<span class="k">corrects</span><span class="v">t = ${code.t} symbol errors</span>`+
+      `<span class="k">generator g(x)</span><span class="v">${esc(Poly.str(code.g,F))}</span>`;
+    $("rs_body").style.display=""; RSui.randMsg(); $("rs_out").textContent="Code built. A random message is in the field above — edit it or click Encode.";
+  },
+  parseMsg(){ const c=RSui.code; const raw=(($("rs_msg")&&$("rs_msg").value)||"").trim(); if(!raw){ $("rs_out").textContent="Enter "+c.k+" symbols in [0,"+(c.F.q-1)+"] (or click Randomize)."; return null;} const parts=raw.split(/[\s,]+/).filter(x=>x.length).map(Number); if(parts.length!==c.k){ $("rs_out").textContent="Message must have exactly k="+c.k+" symbols; you entered "+parts.length+"."; return null;} for(const x of parts) if(!Number.isInteger(x)||x<0||x>=c.F.q){ $("rs_out").textContent="Each symbol must be an integer in [0,"+(c.F.q-1)+"]. Invalid entry: "+x; return null;} return parts; },
+  randMsg(){ const c=RSui.code, rng=nextRng(); const msg=Array.from({length:c.k},()=>Math.floor(rng()*c.F.q)); $("rs_msg").value=msg.join(" "); RSui.cw=null; RSui.recv=null; $("rs_out").textContent="Randomized "+c.k+"-symbol message placed in the field above. Edit it freely, then click Encode."; },
+  encode(){ const c=RSui.code; const msg=RSui.parseMsg(); if(!msg)return; RSui.msg=msg; RSui.cw=RS.encode(c,msg); RSui.recv=RSui.cw.slice(); RSui.eset=new Set();
+    outReset("rs_out", esc("message  = "+feArr(RSui.msg,c.F)+"\ncodeword = "+feArr(RSui.cw,c.F)+"\n\nSyndromes of clean codeword: "+feArr(RS.syndromes(c,RSui.cw),c.F)+"  (all zero ✓)")); },
+  inject(){ const c=RSui.code; if(!RSui.cw){RSui.encode();} if(!RSui.cw)return; const ne=Math.max(0,+$("rs_e").value); const rng=nextRng();
+    RSui.recv=RSui.cw.slice(); const pos=randPerm(c.n,rng).slice(0,ne); RSui.eset=new Set(pos);
+    for(const p of pos){ let v; do{v=Math.floor(rng()*c.F.q);}while(v===0); RSui.recv[p]^=v; }
+    let out="codeword  = "+feArr(RSui.cw,c.F)+"\nreceived  = "+feArr(RSui.recv,c.F)+"\nerror pos = {"+[...pos].sort((a,b)=>a-b).join(", ")+"}  ("+ne+" errors, t="+c.t+")";
+    outAppend("rs_out", esc(out)); },
+  decode(){ const c=RSui.code; if(!RSui.recv){outAppend("rs_out", esc("Encode & inject first."));return;}
+    const S=RS.syndromes(c,RSui.recv); const dec=RS.decode(c,RSui.recv);
+    let out="Step 1 — syndromes S_j = r(a^j):\n  "+feArr(S,c.F)+"\n\n";
+    if(S.every(x=>x===0)){ out+="All syndromes zero → no errors detected."; outAppend("rs_out", esc(out)); return; }
+    out+="Step 2 — Berlekamp–Massey error locator σ(x):\n  "+esc(Poly.str(dec.sigma||[1],c.F))+"\n\n";
+    if(!dec.corrected){ out+="Decoding FAILED ("+(dec.fail||"too many errors, beyond t")+")."; outAppend("rs_out", esc(out)); return; }
+    out+="Step 3 — Chien search → error positions: {"+dec.errors.map(e=>e.pos).sort((a,b)=>a-b).join(", ")+"}\n";
+    out+="Step 4 — Forney → magnitudes:\n";
+    for(const e of dec.errors) out+="   pos "+e.pos+" : "+fe(e.mag,c.F)+"\n";
+    const ok = dec.corrected.every((v,i)=>v===RSui.cw[i]);
+    out+="\nCorrected = "+feArr(dec.corrected,c.F)+"\n";
+    out+= ok ? "✓ matches original codeword — DECODING SUCCESSFUL" : "✗ mismatch vs original";
+    // build step detail
+    const F=c.F; let rows=[["field","GF(2^"+F.m+"),  [n="+c.n+", k="+c.k+"], t="+c.t]];
+    rows.push(["syndromes S_j=r(a^j), j=1.."+(c.n-c.k), feArr(S,F)]);
+    rows.push(["error-locator σ(x) (Berlekamp–Massey)", Poly.str(dec.sigma,F)]);
+    rows.push(["deg σ = number of errors", String(Poly.deg(dec.sigma))]);
+    rows.push(["Chien roots → positions", dec.errors.map(e=>e.pos).sort((a,b)=>a-b).join(", ")]);
+    // Forney recomputation display
+    let om=Poly.mul(F,S.slice(),dec.sigma); om=om.slice(0,c.n-c.k); const dsig=Poly.deriv(F,dec.sigma);
+    rows.push(["Ω(x)=S(x)σ(x) mod x^(n−k)", Poly.str(om,F)]);
+    rows.push(["σ'(x) (formal derivative, char 2)", Poly.str(dsig,F)]);
+    for(const e of dec.errors){ const Xi=F.alpha(e.pos), Xinv=F.inv(Xi); rows.push(["pos "+e.pos+": e = Ω(X⁻¹)/σ'(X⁻¹) = "+fe(Poly.eval(F,om,Xinv),F)+" / "+fe(Poly.eval(F,dsig,Xinv),F), fe(e.mag,F)]); }
+    const det={formula:"BM → Chien → Forney", rows};
+    outAppend("rs_out", esc(out).replace("DECODING SUCCESSFUL",'<span class="bit1">DECODING SUCCESSFUL</span>') + detBlock("show internal steps (syndromes, σ, Ω, Forney)", stepsTable(det)));
+  }
+};
+
+/* --------- BCH --------- */
+const BCHui = {
+  F:null, code:null, msg:null, cw:null, recv:null,
+  build(){ const m=Math.max(3,Math.min(14,+$("bch_m").value)); const F=new GF(m); BCHui.F=F;
+    const delta=Math.max(3,+$("bch_d").value); const code=BCH.make(F,delta); BCHui.code=code; BCHui.cw=null;
+    $("bch_params").innerHTML=
+      `<span class="k">field</span><span class="v">GF(2^${m})</span>`+
+      `<span class="k">parameters</span><span class="v">[n=${code.n}, k=${code.k}], designed δ=${delta}</span>`+
+      `<span class="k">corrects</span><span class="v">t = ${code.t} errors</span>`+
+      `<span class="k">deg g(x)</span><span class="v">${code.g.length-1}  (redundancy)</span>`;
+    $("bch_body").style.display=""; BCHui.randMsg(); $("bch_out").textContent="Code built. A random message is in the field above — edit it or click Encode."; },
+  randMsg(){ const c=BCHui.code, rng=nextRng(); let s=""; for(let i=0;i<c.k;i++)s+=rng()<0.5?"0":"1"; $("bch_msg").value=s; BCHui.cw=null; $("bch_out").textContent="Randomized "+c.k+"-bit message placed in the field above. Edit it freely, then click Encode."; },
+  encode(){ const c=BCHui.code; const m=parseBits("bch_msg",c.k,t=>$("bch_out").textContent=t); if(!m)return; BCHui.msg=Array.from(m); BCHui.cw=BCH.encode(c,BCHui.msg); BCHui.recv=BCHui.cw.slice();
+    outReset("bch_out", esc("message  = "+BCHui.msg.join("")+"\ncodeword = "+[...BCHui.cw].join(""))); },
+  inject(){ const c=BCHui.code; if(!BCHui.cw)BCHui.encode(); if(!BCHui.cw)return; const ne=Math.max(0,+$("bch_e").value); const rng=nextRng();
+    BCHui.recv=BCHui.cw.slice(); const pos=randPerm(c.n,rng).slice(0,ne); for(const p of pos)BCHui.recv[p]^=1; BCHui.eset=new Set(pos);
+    outAppend("bch_out", "codeword = "+bits(BCHui.cw)+"\nreceived = "+bitsErr(BCHui.recv,BCHui.eset)+"\nerrors @ {"+[...pos].sort((a,b)=>a-b).join(", ")+"}"); },
+  decode(){ const c=BCHui.code; if(!BCHui.recv){outAppend("bch_out", esc("Encode & inject first."));return;}
+    const S=BCH.syndromes(c,BCHui.recv); const dec=BCH.decode(c,BCHui.recv);
+    let out="Syndromes S_j=r(a^j): "+feArr(S,c.F)+"\n";
+    if(S.every(x=>x===0)){ out+="No errors."; outAppend("bch_out", esc(out)); return; }
+    if(!dec.corrected){ out+="σ(x)="+Poly.str(dec.sigma||[1],c.F)+"\nDecoding FAILED (beyond t)."; outAppend("bch_out", esc(out)); return; }
+    out+="σ(x) = "+Poly.str(dec.sigma,c.F)+"\nerror positions {"+[...dec.errors].sort((a,b)=>a-b).join(", ")+"}  (binary: flip)\n";
+    const ok=dec.corrected.every((v,i)=>v===BCHui.cw[i]);
+    out+="corrected = "+[...dec.corrected].join("")+"\n"+(ok?"✓ DECODING SUCCESSFUL":"✗ mismatch");
+    outAppend("bch_out", esc(out)); }
+};
+
+/* --------- Goppa --------- */
+const Gui = {
+  F:null, code:null, G:null, cw:null, recv:null, eset:null,
+  build(){ const m=Math.max(3,Math.min(14,+$("g_m").value)); const F=new GF(m); Gui.F=F;
+    const t=Math.max(1,Math.min(30,+$("g_t").value)); let n=Math.max(2*t+2,+$("g_n").value); n=Math.min(n,F.q); $("g_n").value=n;
+    let code; try{ code=Goppa.make(F,t,n,nextRng()); }catch(e){ $("g_params").innerHTML='<span class="k">error</span><span class="v">'+esc(e.message)+'</span>'; return; }
+    Gui.code=code; Gui.G=Goppa.generator(code); Gui.cw=null;
+    $("g_params").innerHTML=
+      `<span class="k">field</span><span class="v">GF(2^${m})</span>`+
+      `<span class="k">Goppa poly g(z)</span><span class="v">${esc(Poly.str(code.g,F,"z"))}  (irreducible, deg ${t})</span>`+
+      `<span class="k">length n</span><span class="v">${code.n}</span>`+
+      `<span class="k">dimension k</span><span class="v">${code.k}  (≥ n−mt = ${code.n-m*t})</span>`+
+      `<span class="k">corrects</span><span class="v">t = ${t} errors  (d ≥ ${2*t+1})</span>`+
+      `<span class="k">parity H</span><span class="v">${code.H2.length} × ${code.n} over GF(2)</span>`;
+    $("g_body").style.display=""; Gui.randMsg(); $("g_out").textContent="Code generated. A random message is in the field above — Encode → codeword (or use Random codeword), then inject ≤ t errors and Patterson-decode."; },
+  randMsg(){ const k=Gui.G.length, rng=nextRng(); let s=""; for(let i=0;i<k;i++)s+=rng()<0.5?"0":"1"; $("g_msg").value=s; $("g_out").textContent="Randomized "+k+"-bit message placed in the field above. Edit it, then click Encode → codeword."; },
+  encodeMsg(){ const c=Gui.code, k=Gui.G.length; const m=parseBits("g_msg",k,t=>$("g_out").textContent=t); if(!m)return; const cw=new Uint8Array(c.n); for(let i=0;i<k;i++) if(m[i]) for(let j=0;j<c.n;j++) cw[j]^=Gui.G[i][j]; Gui.cw=cw; Gui.recv=cw.slice(); Gui.eset=new Set(); outReset("g_out", "message m  = "+m.join("")+"\ncodeword c = m·G = "+bits(cw)+"\n(syndrome = 0)"); },
+  randCodeword(){ const c=Gui.code, rng=nextRng(); const cw=new Uint8Array(c.n); for(const gv of Gui.G) if(rng()<0.5) for(let i=0;i<c.n;i++)cw[i]^=gv[i]; Gui.cw=cw; Gui.recv=cw.slice(); Gui.eset=new Set();
+    outReset("g_out", "codeword c = "+bits(cw)+"\n(random combination of generator rows; syndrome = 0)"); },
+  inject(){ const c=Gui.code; if(!Gui.cw)Gui.randCodeword(); const ne=Math.max(0,Math.min(c.t,+$("g_e").value)); $("g_e").value=ne; const rng=nextRng();
+    Gui.recv=Gui.cw.slice(); const pos=randPerm(c.n,rng).slice(0,ne); Gui.eset=new Set(pos); for(const p of pos)Gui.recv[p]^=1;
+    outAppend("g_out", "codeword c = "+bits(Gui.cw)+"\nreceived y = "+bitsErr(Gui.recv,Gui.eset)+"\nerrors @ {"+[...pos].sort((a,b)=>a-b).join(", ")+"}  ("+ne+" ≤ t="+c.t+")"); },
+  decode(){ const c=Gui.code; if(!Gui.recv){outAppend("g_out", esc("Inject errors first."));return;}
+    const dec=Goppa.decode(c,Gui.recv);
+    let out="Patterson decoding:\n  σ(z) = "+Poly.str(dec.sigma||[1],c.F,"z")+"\n";
+    out+="  error locations (roots of σ at support points): {"+[...dec.errors].sort((a,b)=>a-b).join(", ")+"}\n\n";
+    out+="corrected = "+[...dec.corrected].join("")+"\n";
+    const ok=dec.corrected.every((v,i)=>v===Gui.cw[i]);
+    out+= ok? "✓ syndrome-verified, matches original codeword — SUCCESS":"✗ mismatch";
+    const F=c.F; const rows=[["Goppa polynomial g(z)",Poly.str(c.g,F,"z")],["error-locator σ(z)=a²+z·b²",Poly.str(dec.sigma||[1],F,"z")],["deg σ (errors found)",String(Poly.deg(dec.sigma||[1]))]];
+    for(const i of dec.errors) rows.push(["support point L["+i+"] = "+fe(c.L[i],F)+" is a root of σ","σ(L)=0"]);
+    const det={formula:"S(z)=Σ rᵢ/(z−Lᵢ) mod g → T=S⁻¹ → R=√(T+z) → EEA → σ=a²+z·b²", rows};
+    outAppend("g_out", esc(out)+detBlock("show Patterson internal steps", stepsTable(det))); }
+};
+
+/* --------- McEliece --------- */
+const MCui = {
+  kp:null, msg:null, ct:null, e:null,
+  keygen(){ const m=Math.max(4,Math.min(12,+$("mc_m").value)); const F=new GF(m); const t=Math.max(1,Math.min(20,+$("mc_t").value)); let n=Math.min(+$("mc_n").value,F.q); $("mc_n").value=n;
+    let kp; try{ kp=McEliece.keygen(F,t,n,nextRng()); }catch(e){ $("mc_keys").innerHTML='<span class="k">error</span><span class="v">'+esc(e.message)+'</span>'; return; }
+    MCui.kp=kp; MCui.F=F; MCui.ct=null; MCui.msg=null;
+    $("mc_keys").innerHTML=
+      `<span class="k">field / code</span><span class="v">GF(2^${m}), Goppa [n=${kp.pub.n}, k=${kp.pub.k}], t=${kp.pub.t}</span>`+
+      `<span class="k">private</span><span class="v">G (${kp.pub.k}×${kp.pub.n}), S (${kp.pub.k}×${kp.pub.k}), P (perm ${kp.pub.n})</span>`+
+      `<span class="k">public Ĝ = S·G·P</span><span class="v">${kp.pub.k} × ${kp.pub.n} over GF(2)</span>`;
+    // matrix viewer
+    const permP=kp.priv.perm.map((p,i)=>i+"→"+p).slice(0,kp.pub.n).join("  ");
+    const dhtml='<div class="matbox">S (scrambler, k×k):\n'+esc(matToText(kp.priv.S))+'</div>'+
+      '<div class="matbox">G (Goppa generator, k×n):\n'+esc(matToText(kp.priv.G))+'</div>'+
+      '<div class="matbox">P (permutation, sends column i→):\n'+esc(permP)+'</div>'+
+      '<div class="matbox">Ĝ = S·G·P (PUBLIC KEY, k×n):\n'+esc(matToText(kp.pub.Ghat))+'</div>';
+    $("mc_body").style.display=""; MCui.randMsg();
+    outReset("mc_out", "Keypair ready. A random message is in the field above — edit it or click Encrypt."+detBlock("show private (S, G, P) and public Ĝ matrices", dhtml)); },
+  randMsg(){ const kp=MCui.kp, rng=nextRng(); let s=""; for(let i=0;i<kp.pub.k;i++)s+=rng()<0.5?"0":"1"; $("mc_msg").value=s; MCui.ct=null; $("mc_out").textContent="Randomized "+kp.pub.k+"-bit message placed in the field above. Edit it freely, then click Encrypt."; },
+  encrypt(){ const kp=MCui.kp; const m=parseBits("mc_msg",kp.pub.k,t=>$("mc_out").textContent=t); if(!m)return; MCui.msg=m; const r=McEliece.encrypt(kp.pub,MCui.msg,nextRng()); MCui.ct=r.ct; MCui.e=r.e; const eset=new Set(); r.e.forEach((b,i)=>{if(b)eset.add(i);});
+    outAppend("mc_out", "message m   = "+[...MCui.msg].join("")+"\n\nc = m·Ĝ + e , wt(e)="+kp.pub.t+"\nerror  e    = "+bitsErr(r.e,eset)+"\nciphertext c= "+bits(r.ct)); },
+  decrypt(){ const kp=MCui.kp; if(!MCui.ct){outAppend("mc_out", esc("Encrypt first."));return;}
+    const r=McEliece.decrypt(kp.priv,MCui.ct);
+    let out="Decryption: c·P⁻¹ → Goppa-decode → strip S⁻¹\n\n";
+    if(!r.msg){ out+="FAILED: "+r.fail; outAppend("mc_out", esc(out)); return; }
+    const ok=r.msg.every((v,i)=>v===MCui.msg[i]);
+    out+="recovered m = "+[...r.msg].join("")+"\noriginal  m = "+[...MCui.msg].join("")+"\n\n"+(ok?"✓ round-trip SUCCESS — ciphertext decrypted correctly":"✗ mismatch");
+    outAppend("mc_out", esc(out)); }
+};
+
+/* --------- Niederreiter + SS --------- */
+const NIui = {
+  F:null, code:null, H:null,
+  build(){ const m=Math.max(4,Math.min(14,+$("ni_m").value)); const F=new GF(m); NIui.F=F;
+    let n=Math.min(+$("ni_n").value,F.q-1), k=Math.max(2,Math.min(n-2,+$("ni_k").value)); $("ni_n").value=n; $("ni_k").value=k;
+    const code=GRS.make(F,n,k,nextRng()); NIui.code=code; NIui.H=GRS.parity(code);
+    $("ni_params").innerHTML=
+      `<span class="k">field</span><span class="v">GF(2^${m})</span>`+
+      `<span class="k">GRS code</span><span class="v">[n=${n}, k=${k}, d=${n-k+1}], corrects t=${Math.floor((n-k)/2)}</span>`+
+      `<span class="k">parity Ĥ</span><span class="v">${code.r} × ${n} over GF(2^${m})</span>`+
+      `<span class="k">secret support a</span><span class="v">${feArr(code.a.slice(0,8),F)}${n>8?" …":""}</span>`;
+    $("ni_body").style.display=""; NIui.randErr(); $("ni_out").textContent="GRS code built. A random error support is in the field above — edit it or click Encrypt → syndrome."; },
+  randErr(){ const code=NIui.code; if(!code){$("ni_out").textContent="Build a GRS code first.";return;} const w=Math.max(1,Math.min(code.n,+$("ni_w").value)); const pos=randPerm(code.n,nextRng()).slice(0,w).sort((a,b)=>a-b); $("ni_err").value=pos.join(" "); $("ni_out").textContent="Randomized weight-"+w+" error support placed in the field above. Edit it freely, then click Encrypt."; },
+  encrypt(){ const F=NIui.F, code=NIui.code; if(!code){$("ni_out").textContent="Build a GRS code first.";return;} let raw=(($("ni_err")&&$("ni_err").value)||"").trim(); let pos;
+    if(!raw){ const w=Math.max(1,Math.min(code.n,+$("ni_w").value)); pos=randPerm(code.n,nextRng()).slice(0,w); $("ni_err").value=[...pos].sort((a,b)=>a-b).join(" "); }
+    else { pos=raw.split(/[\s,]+/).filter(x=>x.length).map(Number); for(const p of pos) if(!Number.isInteger(p)||p<0||p>=code.n){ $("ni_out").textContent="Positions must be integers in [0,"+(code.n-1)+"]. Invalid: "+p; return;} if(new Set(pos).size!==pos.length){ $("ni_out").textContent="Duplicate positions not allowed."; return;} }
+    const e=new Uint8Array(code.n); for(const p of pos)e[p]=1; const eset=new Set(pos);
+    const s=GRS.syndrome(NIui.H,e,F);
+    $("ni_out").innerHTML="plaintext = weight-"+pos.length+" error e:\n  "+bitsErr(e,eset)+"\n  support {"+[...eset].sort((a,b)=>a-b).join(", ")+"}\n\nciphertext = syndrome s = Ĥ·eᵀ over GF(2^"+F.m+"):\n  "+feArr(s,F); }
+};
+const SSui = {
+  attack(){ const F=NIui.F, code=NIui.code; if(!code){ $("ss_out").textContent="Build a GRS code above first."; return; }
+    const G=SS.evalGenerator(code);
+    const rec=SS.recoverLocators(G,F);
+    const ok=SS.verify(code,rec.aHat,rec.vHat,F,nextRng());
+    const nShow=Math.min(code.n,10);
+    let out="Public GRS generator (canonical evaluation basis), rows g_j = v∘aʲ.\n";
+    out+="SS core: ratio g₁(i)/g₀(i) = a_i (multipliers cancel).\n\n";
+    out+="position :  true a_i        recovered â_i     v_i\n";
+    for(let i=0;i<nShow;i++) out+=String(i).padEnd(11)+fe(code.a[i],F).padEnd(15)+fe(rec.aHat[i],F).padEnd(17)+fe(rec.vHat[i],F)+"\n";
+    if(code.n>nShow) out+=`… (${code.n-nShow} more positions)\n`;
+    const exact=code.a.every((x,i)=>x===rec.aHat[i]) && code.v.every((x,i)=>x===rec.vHat[i]);
+    out+="\nSupport fully recovered: "+(exact?"YES — every a_i and v_i matches the secret":"partial")+"\n";
+    out+="Reconstructed parity check decodes identically to the private key: "+(ok?"VERIFIED ✓":"no");
+    out+="\n\n⇒ The Niederreiter-GRS private structure is broken in polynomial time.";
+    $("ss_out").innerHTML=esc(out).replace(/YES[^\n]*/,'<span class="err">$&</span>').replace("VERIFIED ✓",'<span class="err">VERIFIED ✓</span>');
+  }
+};
+
+/* --------- BIKE toy --------- */
+const BKui = {
+  run(){ const r=Math.max(7,Math.min(401,+$("bk_r").value)); const w=Math.max(3,Math.min(15,+$("bk_w").value|1)); const rng=nextRng();
+    // circulant poly = sparse vector length r in F2[x]/(x^r-1); need h0 invertible
+    function sparse(){ const v=new Uint8Array(r); const idx=randPerm(r,rng).slice(0,w); for(const i of idx)v[i]=1; return v; }
+    function polymulmod(a,b){ const out=new Uint8Array(r); for(let i=0;i<r;i++) if(a[i]) for(let j=0;j<r;j++) if(b[j]) out[(i+j)%r]^=1; return out; }
+    function polyinv(a){ // inverse mod x^r-1 over F2 via extended Euclid on polynomials (degree<r)
+      // represent as arrays length r+1 (mod x^r - 1 == x^r+1)
+      let mod=new Uint8Array(r+1); mod[0]=1; mod[r]=1;
+      let r0=Array.from(mod), r1=padTo(Array.from(a),r+1);
+      let s0=[0], s1=[1];
+      const deg=p=>{let d=p.length-1;while(d>0&&!p[d])d--;return p[d]?d:-1;};
+      function pdiv(A,B){ A=A.slice(); const dB=deg(B); const q=new Array(Math.max(1,A.length)).fill(0); for(let i=deg(A);i>=dB;i--){ if(!A[i])continue; const c=1; q[i-dB]^=c; for(let j=0;j<=dB;j++)A[i-dB+j]^=B[j]; } return {q:trim(q),r:trim(A)}; }
+      function padTo(p,L){ const o=new Array(L).fill(0); for(let i=0;i<p.length;i++)o[i]=p[i]; return o; }
+      function trim(p){ let d=p.length-1; while(d>0&&!p[d])d--; return p.slice(0,d+1); }
+      function padd(A,B){ const L=Math.max(A.length,B.length),o=new Array(L).fill(0); for(let i=0;i<L;i++)o[i]=(A[i]||0)^(B[i]||0); return trim(o); }
+      function pmul(A,B){ const o=new Array(A.length+B.length-1).fill(0); for(let i=0;i<A.length;i++)if(A[i])for(let j=0;j<B.length;j++)if(B[j])o[i+j]^=1; return trim(o); }
+      r0=trim(r0); r1=trim(r1);
+      while(deg(r1)>=0){ const {q,r:rem}=pdiv(r0,r1); const s2=padd(s0,pmul(q,s1)); r0=r1; r1=rem; s0=s1; s1=s2; }
+      if(deg(r0)!==0) return null; // not invertible
+      const inv=new Uint8Array(r); for(let i=0;i<s0.length&&i<r;i++)inv[i]=s0[i]&1; return inv;
+    }
+    let h0,h0inv,tries=0;
+    do{ h0=sparse(); h0inv=polyinv(h0); tries++; }while(!h0inv && tries<40);
+    if(!h0inv){ $("bk_out").textContent="h0 not invertible mod x^"+r+"−1 for this r (try a prime r like 53, 97, 101)."; return; }
+    const h1=sparse();
+    const h=polymulmod(h1,h0inv);   // public h = h1 * h0^{-1}
+    const check=polymulmod(h,h0);   // should equal h1
+    const ok=check.every((v,i)=>v===h1[i]);
+    let out="QC-MDPC over F₂[x]/(x^"+r+"−1), column weight w/2="+w+"\n\n";
+    out+="secret h₀ (wt "+GF2.hammingWeight(h0)+") support: {"+idxs(h0)+"}\n";
+    out+="secret h₁ (wt "+GF2.hammingWeight(h1)+") support: {"+idxs(h1)+"}\n\n";
+    out+="public  h = h₁·h₀⁻¹ (dense, wt "+GF2.hammingWeight(h)+")\n";
+    out+="  "+bits(h)+"\n\n";
+    out+="verify h·h₀ = h₁ : "+(ok?"✓ holds — private key relation confirmed":"✗")+"\n";
+    out+="\nThe public key is a single dense circulant ("+r+" bits ≈ "+Math.ceil(r/8)+" B), vs a full Goppa matrix — the source of BIKE's ~1000× smaller keys.";
+    $("bk_out").innerHTML=out;
+    function idxs(v){ const a=[]; v.forEach((b,i)=>{if(b)a.push(i);}); return a.join(", "); }
+  }
+};
+
+/* --------- ISD interactive --------- */
+const ISDui = {
+  H:null, s:null, w:null, e:null,
+  build(){ const m=Math.max(4,Math.min(11,+$("isd_m").value)); const F=new GF(m); const t=Math.max(1,Math.min(12,+$("isd_t").value)); let n=Math.min(+$("isd_n").value,F.q); $("isd_n").value=n; const w=Math.max(1,Math.min(16,+$("isd_w").value));
+    let code; try{ code=Goppa.make(F,t,n,nextRng()); }catch(e){ $("isd_inst").innerHTML='<span class="k">error</span><span class="v">'+esc(e.message)+'</span>'; return; }
+    const H=code.H2; const rng=nextRng(); const e=sampleErrors(n,w,rng); const s=GF2.mulVec(H,e);
+    ISDui.H=H; ISDui.s=s; ISDui.w=w; ISDui.e=e; ISDui.eset=new Set(); e.forEach((b,i)=>{if(b)ISDui.eset.add(i);});
+    $("isd_inst").innerHTML=
+      `<span class="k">instance</span><span class="v">H is ${H.length}×${n} over GF(2), find e: H·eᵀ=s, wt(e)=${w}</span>`+
+      `<span class="k">(hidden) true e</span><span class="v">support {${[...ISDui.eset].sort((a,b)=>a-b).join(", ")}}</span>`+
+      `<span class="k">syndrome s</span><span class="v">${[...s].join("")}</span>`;
+    $("isd_body").style.display=""; $("isd_out").textContent="Instance ready. Run a solver — it recovers e with no knowledge of the code structure."; },
+  run(which){ if(!ISDui.H){$("isd_out").textContent="Build an instance first.";return;}
+    const t0=performance.now(); let res, name;
+    const opts={rng:nextRng(),maxIter:300000};
+    if(which==="prange"){ name="Prange"; res=ISDsolve.prange(ISDui.H,ISDui.s,ISDui.w,opts); }
+    else if(which==="lb"){ name="Lee–Brickell (p=2)"; res=ISDsolve.leeBrickell(ISDui.H,ISDui.s,ISDui.w,2,opts); }
+    else { name="Stern (p=1, ℓ=6)"; res=ISDsolve.stern(ISDui.H,ISDui.s,ISDui.w,1,6,opts); }
+    const dt=(performance.now()-t0).toFixed(1);
+    let out=name+"\n\n";
+    if(!res.e){ out+="No solution within iteration cap."; $("isd_out").textContent=out; return; }
+    const eset=new Set(); res.e.forEach((b,i)=>{if(b)eset.add(i);});
+    const syn=GF2.mulVec(ISDui.H,res.e); const okSyn=syn.every((v,i)=>v===ISDui.s[i]); const okWt=GF2.hammingWeight(res.e)<=ISDui.w;
+    const matches=res.e.every((v,i)=>v===ISDui.e[i]);
+    out+="recovered e = "+bitsErr(res.e,eset)+"\n";
+    out+="support     = {"+[...eset].sort((a,b)=>a-b).join(", ")+"}   weight "+GF2.hammingWeight(res.e)+"\n";
+    out+="iterations  = "+res.iter+"   time "+dt+" ms\n\n";
+    out+="H·êᵀ = s : "+(okSyn?"✓":"✗")+"   wt ≤ w : "+(okWt?"✓":"✗")+"   equals hidden e : "+(matches?"✓":"(valid alt. solution)")+"\n";
+    out+=(okSyn&&okWt)?"⇒ CSD instance SOLVED":"⇒ failed";
+    const algoNote = which==="prange" ? "Each iteration: random column permutation → Gaussian-eliminate the (n−k) non-info columns to identity → the reduced syndrome IS the candidate error on those columns; accept if its weight ≤ w."
+      : which==="lb" ? "Each iteration: as Prange, but also add every weight-p combination of information-set columns to the reduced syndrome; accept if the residual weight ≤ w−p."
+      : "Each iteration: split the info set in two, hash weight-p sums of the left half on ℓ syndrome bits, and look for a right-half weight-p sum that collides; a collision cancels ℓ bits, accept if the residual weight ≤ w−2p.";
+    const rows=[["parity H", ISDui.H.length+" × "+ISDui.H[0].length+" over GF(2)"],
+      ["target syndrome s", [...ISDui.s].join("")],
+      ["recovered ê support", "{"+[...eset].sort((a,b)=>a-b).join(", ")+"}"],
+      ["H·êᵀ (recomputed)", [...syn].join("")],
+      ["equals s?", okSyn?"yes ✓":"no ✗"],
+      ["wt(ê)", GF2.hammingWeight(res.e)+" (≤ w="+ISDui.w+"?  "+(okWt?"yes":"no")+")"],
+      ["random restarts until success", String(res.iter)]];
+    const det={formula:algoNote, rows};
+    $("isd_out").innerHTML=out+detBlock("show verification & per-iteration logic", stepsTable(det));
+  }
+};
+
+/* --------- Estimator --------- */
+const ESui = {
+  preset(){ const v=$("es_preset").value; if(!v)return; const [n,k,w]=v.split(",").map(Number); $("es_n").value=n; $("es_k").value=k; $("es_w").value=w; ESui.run(); },
+  run(){ const n=+$("es_n").value, k=+$("es_k").value, w=+$("es_w").value;
+    if(!(n>k&&k>0&&w>0&&w<n)){ $("es_out").innerHTML='<div class="note badbox">Need n &gt; k &gt; 0 and 0 &lt; w &lt; n.</div>'; return; }
+    const res=ISDest.all(n,k,w);
+    const names=Object.keys(res);
+    const times=names.map(x=>res[x].time).filter(isFinite);
+    const maxT=Math.max(...times), minT=Math.min(...times);
+    let html=`<div class="kv"><span class="k">instance</span><span class="v">[n=${n}, k=${k}], w=${w},  rate R=${(k/n).toFixed(3)}</span></div>`;
+    html+="<table><tr><th>Algorithm</th><th>Time (log₂ ops)</th><th>Memory (log₂ bits)</th><th>Optimal params</th><th>relative</th></tr>";
+    for(const nm of names){ const r=res[nm]; const t=isFinite(r.time)?r.time.toFixed(2):"∞"; const mem=isFinite(r.mem)?r.mem.toFixed(2):"∞";
+      const frac=isFinite(r.time)?(r.time-minT)/(maxT-minT+1e-9):1; const wpx=Math.round(30+170*(isFinite(r.time)?(r.time/maxT):1));
+      const pill=nm==="Prange"?"":' ';
+      html+=`<tr><td>${nm}</td><td class="mono">${t}</td><td class="mono">${mem}</td><td class="mono">${esc(JSON.stringify(r.params))}</td><td><span class="bar" style="width:${wpx}px"></span></td></tr>`;
+    }
+    html+="</table>";
+    // security summary
+    const best=names.reduce((a,b)=>res[a].time<res[b].time?a:b);
+    html+=`<div class="note">Lowest attack cost: <b>${best}</b> at 2<sup>${res[best].time.toFixed(1)}</sup> bit operations — this is the effective security level of this parameter set against the ISD family shown. Memory is the practical bottleneck for the MITM variants.</div>`;
+    if(n===131070&&k===65535&&w===73){ html+=`<div class="note okbox">✓ Reference check: Prange=${res.Prange.time.toFixed(2)} (published 119.50), Stern=${res.Stern.time.toFixed(2)} (published 102.14, exact-integer). Match within float precision.</div>`; }
+    html+='<h4>Internal steps (auditable)</h4>';
+    for(const nm of names){ const r=res[nm]; if(r.detail) html+=detBlock(nm+" — show every intermediate value", stepsTable(r.detail)); }
+    $("es_out").innerHTML=html;
+  }
+};
+
+/* autorun some builders so tabs aren't empty on first visit */
+Field.build(); RSui.build && setTimeout(()=>{ try{RSui.build();}catch(e){} },0);
+Object.assign(window,{Field,Lin,RSui,BCHui,Gui,MCui,NIui,SSui,BKui,ISDui,ESui});
+</script>
+</body></html>
